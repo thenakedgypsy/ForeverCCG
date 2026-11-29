@@ -225,12 +225,13 @@ TTS.Dialog:Register("TTS_BETA_WELCOME", {
     button1 = OKAY or "Okay",
     -- With the controller UI on, OK is a secure macro button that sends the emote itself
     emote = BetaEmote,
+    emoteKind = "cards",
     -- The emote, then a /cheer (OK only: Escape closes it without them)
     OnAccept = function(self)
         local text = BetaEmote()
         if not text then return end
-        TTS.Dialog:SendEmote(text, self)
-        TTS.Dialog:DoEmote("CHEER", 0.5)
+        TTS.Dialog:SendEmote(text, self, "cards")
+        TTS.Dialog:DoEmote("CHEER", 0.5, "cards")
     end,
     OnHide = function()
         if welcomeCard then welcomeCard:Hide() end

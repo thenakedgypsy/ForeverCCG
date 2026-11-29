@@ -10,8 +10,8 @@
     <Binding name="FCCG_TOGGLE_DECKBUILDER" category="ADDONS">TTS.Keybinds:Run("deckbuilder")</Binding>
     <Binding name="FCCG_TOGGLE_RULES" category="ADDONS">TTS.Keybinds:Run("rules")</Binding>
     <Binding name="FCCG_TOGGLE_WAITING" category="ADDONS">TTS.Keybinds:Run("waiting")</Binding>
+    <Binding name="FCCG_FIND_MATCH" category="ADDONS">TTS.Keybinds:Run("findMatch")</Binding>
     <Binding name="FCCG_TOGGLE_OPTIONS" category="ADDONS">TTS.Keybinds:Run("options")</Binding>
-    <Binding name="FCCG_BOARD_MINIMIZE" category="ADDONS">TTS.Keybinds:Run("minimize")</Binding>
     <Binding name="FCCG_BOARD_RESTORE" category="ADDONS">TTS.Keybinds:Run("restore")</Binding>
     <Binding name="FCCG_BOARD_TOGGLE" category="ADDONS">TTS.Keybinds:Run("boardToggle")</Binding>
     <Binding name="FCCG_END_TURN" category="ADDONS">TTS.Keybinds:Run("endTurn")</Binding>

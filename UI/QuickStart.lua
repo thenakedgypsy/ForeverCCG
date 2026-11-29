@@ -49,18 +49,19 @@ local WN_CARDS = {
     [3] = { id = "SFK09" },               -- Baron Silverlaine: a card to draft
     [4] = { id = "CMP01", foil = true },  -- Brann Bronzebeard: the zones' campaign prize
     [5] = { id = "CMP02", foil = true },  -- Ashbringer: the whole campaign's prize
-    [6] = { id = "SFK05" },               -- Lupine Horror: one of the reworked cards
-    [7] = { id = "WES17" },               -- Old Murk-Eye: the new Murlocs' lord
-    [8] = { id = "HERO" },                -- the player's own hero card, with its talents
+    [6] = { id = "BOSS11" },              -- Herod: Charge, Shield Wall and Enrage, renamed and reworked
+    [7] = { id = "SFK05" },               -- Lupine Horror: one of the reworked cards
+    [8] = { id = "WES17" },               -- Old Murk-Eye: the new Murlocs' lord
+    [9] = { id = "HERO" },                -- the player's own hero card, with its talents
 }
 
 -- The page sets: key prefix, page count, heading, showcase cards, and whether the last page
 -- offers the tutorial game
 local SETS = {
     quickstart = { prefix = "qs", pages = 8, heading = "qs.heading", cards = QS_CARDS, tutorial = true },
-    whatsnew   = { prefix = "wn14", pages = 9, heading = "wn14.heading", cards = WN_CARDS },
+    whatsnew   = { prefix = "wn14", pages = 10, heading = "wn14.heading", cards = WN_CARDS },
 }
-local MAX_PAGES = 9
+local MAX_PAGES = 10
 local set = SETS.quickstart
 local CARD_BACK = "Interface\\AddOns\\ForeverCCG\\Textures\\Cards\\card_back.png"
 

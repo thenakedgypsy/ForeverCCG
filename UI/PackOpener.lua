@@ -188,8 +188,8 @@ local function Flip(s)
     if s.entry.foil and TTS.Dialog then
         local card = s.entry.card
         local tag = TTS.CardTag and TTS:CardTag(card.id, true) or TTS:CardName(card)
-        TTS.Dialog:SendEmote(L("emote.packFoil", tag, P:Name(selected)))
-        TTS.Dialog:DoEmote("CHEER", 0.5)
+        TTS.Dialog:SendEmote(L("emote.packFoil", tag, P:Name(selected)), nil, "cards")
+        TTS.Dialog:DoEmote("CHEER", 0.5, "cards")
     end
     -- Turns edge on, then the face pops up with a flash in the card's colour
     Tween(0.13, function(p)

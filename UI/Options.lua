@@ -61,6 +61,13 @@ local DEFAULTS = {
     toastScale = 1,          -- the pop-up's size
     -- toastPos: where it was dragged to, { x, y } of its right edge from the screen's (unset: the default)
     guildShouts = true,      -- foils and boss cards told to the guild, and theirs shown to us
+    emotes = {               -- the /e emotes the addon sends (TTS.Dialog:EmoteAllowed)
+        enabled     = true,  -- master switch
+        matchStart  = true,  -- a PvP game accepted
+        matchResult = true,  -- PvP results, NPC duels, cleared dungeons
+        cards       = true,  -- pack foils, NPC gifts, prize and beta cards
+        animations  = true,  -- the /cheer, /cry or /thank after one
+    },
     uiMotion = true,         -- windows and buttons animate a little (UI\Motion.lua)
     mainExpand = {},         -- the main window's sections (collect, build, battle, pve, pvp): false = folded (MainFrame.lua)
     sound = {
@@ -704,8 +711,67 @@ end)
     end
 end)()
 
+-- =========================================================================
+-- EMOTES SECTION
+-- The /e emotes the addon sends (TTS.Dialog:EmoteAllowed): a master switch and one per
+-- kind, under a note asking players to leave them on. The note wraps, so the switches
+-- hang from it and the section's height follows it (SyncEmoteControls).
+-- =========================================================================
+O.EMOTE_KINDS = { "matchStart", "matchResult", "cards", "animations" }
+;(function()
+    local s = CreateSection("options.emotes", 200)
+    s:SetPoint("TOPLEFT", O.toastSection, "BOTTOMLEFT", 0, -8)
+    O.emoteSection = s
+
+    local note = s:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    note:SetPoint("TOPLEFT", s, "TOPLEFT", 12, -32)
+    note:SetWidth(288)
+    note:SetJustifyH("LEFT")
+    note:SetTextColor(0.55, 0.85, 0.55)
+    Loc:Bind(note, "options.emotes.note")
+    O.emoteNote = note
+
+    local function Toggle(cb, kind)
+        cb:SetScript("OnClick", function(self)
+            O:GetDB().emotes[kind] = self:GetChecked() and true or false
+            O:SyncEmoteControls()
+        end)
+    end
+
+    local master = CreateCheck(s, 0, 0, "options.emotes.enabled")
+    master:ClearAllPoints()
+    master:SetPoint("TOPLEFT", note, "BOTTOMLEFT", -2, -6)
+    Toggle(master, "enabled")
+    O.emoteMaster = master
+
+    O.emoteChecks = {}
+    for i, kind in ipairs(O.EMOTE_KINDS) do
+        local cb = CreateCheck(s, 0, 0, "options.emotes." .. kind)
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPLEFT", master, "TOPLEFT", 20, -i * 24)
+        Toggle(cb, kind)
+        O.emoteChecks[kind] = cb
+    end
+
+    -- The kinds grey out while the master switch is off
+    function O:SyncEmoteControls()
+        local db = self:GetDB().emotes
+        local on = db.enabled ~= false
+        self.emoteMaster:SetChecked(on)
+        for kind, cb in pairs(self.emoteChecks) do
+            cb:SetChecked(db[kind] ~= false)
+            SetCheckEnabled(cb, on)
+        end
+        local h = 32 + math.ceil(self.emoteNote:GetStringHeight()) + 6 + (#self.EMOTE_KINDS + 1) * 24 + 10
+        if math.abs(self.emoteSection:GetHeight() - h) > 0.5 then
+            self.emoteSection:SetHeight(h)
+            if self.UpdateContentHeight then self.UpdateContentHeight() end
+        end
+    end
+end)()
+
 local windowSection = CreateSection("options.windows", 90)
-windowSection:SetPoint("TOPLEFT", O.toastSection, "BOTTOMLEFT", 0, -8)
+windowSection:SetPoint("TOPLEFT", O.emoteSection, "BOTTOMLEFT", 0, -8)
 
 local OPACITY_ROOTS = { "TTS_MainDialog", "TTS_BoardFrame", "TTS_BoardRestoreFrame", "TTS_OptionsFrame",
     "TTS_DeckBuilderFrame", "TTS_DeckPicker", "TTS_RulesFrame", "TTS_SoloSelectFrame", "TTS_DungeonEntryFrame",
@@ -895,11 +961,12 @@ end)
 -- The scrolled content: every section, the gaps between them, and a little room at each end
 local function UpdateContentHeight()
     local h = 8
-    for _, section in ipairs({ soundSection, tipSection, boardSection, O.npcSection, O.collectionSection, O.toastSection, windowSection, O.keybindSection, langSection, devSection }) do
+    for _, section in ipairs({ soundSection, tipSection, boardSection, O.npcSection, O.collectionSection, O.toastSection, O.emoteSection, windowSection, O.keybindSection, langSection, devSection }) do
         h = h + section:GetHeight() + 8
     end
     content:SetHeight(h)
 end
+O.UpdateContentHeight = UpdateContentHeight
 
 -- The tooltip section below the creature card switches: the card size slider shows only
 -- while manual scaling is ticked (and can apply), and the detail panel switches follow it.
@@ -977,6 +1044,7 @@ function O:SyncControls()
     for key, cb in pairs(O.npcChecks) do cb:SetChecked(db[key] == true) end
     O.backupCheck:SetChecked(db.backupReminder ~= false)
     O:SyncToastControls()
+    O:SyncEmoteControls()
     nudgeCheck:SetChecked(db.actNudge ~= false)
     nudgeSlider:SetValue(db.actNudgeWait or 10)
     nudgeSlider:ShowValue(db.actNudgeWait or 10)

@@ -180,6 +180,13 @@ optionsBtn:SetScript("OnClick", function()
     end
 end)
 
+-- The add-on version, bottom-right of the title strip under the buttons (TTS.VERSION comes
+-- from the toc, set in Network.lua, which loads first)
+local versionLabel = M:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+versionLabel:SetPoint("BOTTOMRIGHT", titleBar, "BOTTOMRIGHT", -8, 6)
+versionLabel:SetJustifyH("RIGHT")
+versionLabel:SetText("v" .. tostring(TTS.VERSION or "?"))
+
 -- =========================================================================
 -- LAYOUT: three sections, one under another, full width: Collect, Build and Battle.
 -- Every button sits SIDE in from its section's edges, BTN_GAP apart, the first row under
@@ -394,9 +401,10 @@ end
 local function Home(w) return w.docked and M or w end
 
 -- -------------------------------------------------------------------------
--- PvE: the campaign, the Daily challenge, Endless, practice and the tutorial
+-- PvE: the campaign, the Daily challenge, Endless and practice (the tutorial is in Rules &
+-- Guide and Quick Start)
 -- -------------------------------------------------------------------------
-local pveWin = CreateSubWindow("TTS_PvEFrame", "main.pveTitle", 5)
+local pveWin = CreateSubWindow("TTS_PvEFrame", "main.pveTitle", 4)
 TTS.PvEFrame = pveWin
 
 local encountersBtn = SubButton(pveWin, "TTS_SoloEncountersBtn", 1, "main.campaign")
@@ -446,22 +454,21 @@ soloBtn:SetScript("OnClick", function()
     OpenFrom(Home(pveWin), TTS.DeckPicker)
 end)
 
--- The tutorial game (UI\Tutorial.lua): it brings its own decks
-local tutorialBtn = SubButton(pveWin, "TTS_TutorialBtn", 5, "tut.play")
-tutorialBtn:SetScript("OnClick", function()
-    if not TTS.StartTutorial then return end
-    TTS:StartTutorial()
-    if TTS.Engine and TTS.Engine.inMatch then pveWin:Hide() end
-end)
-
 -- -------------------------------------------------------------------------
 -- PvP: the waiting room (the only way to challenge other players), the record,
 -- tournaments, and the weekly tournament prize under them
 -- -------------------------------------------------------------------------
-local pvpWin = CreateSubWindow("TTS_PvPFrame", "main.pvpTitle", 3, CAMPFIRE_LINE_H + 4)
+local pvpWin = CreateSubWindow("TTS_PvPFrame", "main.pvpTitle", 4, CAMPFIRE_LINE_H + 4)
 TTS.PvPFrame = pvpWin
 
-local waitingRoomBtn = SubButton(pvpWin, "TTS_WaitingRoomBtn", 1, "main.openWaitingRoom")
+-- Find Match: the matchmaking queue (Systems\Queue.lua), searching from anywhere. Kept on
+-- pvpWin rather than in a local (the file's main chunk is near Lua's 200 locals).
+pvpWin.findBtn = SubButton(pvpWin, "TTS_FindMatchBtn", 1, "main.findMatch")
+pvpWin.findBtn:SetScript("OnClick", function()
+    if TTS.Queue then TTS.Queue:Toggle(true) end
+end)
+
+local waitingRoomBtn = SubButton(pvpWin, "TTS_WaitingRoomBtn", 2, "main.openWaitingRoom")
 waitingRoomBtn:SetScript("OnClick", function()
     if TTS.WaitingRoom and TTS.WaitingRoom.frame then
         TTS.WaitingRoom.frame:Show()
@@ -470,13 +477,13 @@ waitingRoomBtn:SetScript("OnClick", function()
 end)
 
 -- The PvP rating, wins and losses, and the latest games (PvPRecord.lua)
-local recordBtn = SubButton(pvpWin, "TTS_PvPRecordBtn", 2, "main.pvpRecord")
+local recordBtn = SubButton(pvpWin, "TTS_PvPRecordBtn", 3, "main.pvpRecord")
 recordBtn:SetScript("OnClick", function()
     if TTS.PvP then OpenFrom(Home(pvpWin), TTS.PvP:Open()) end
 end)
 
 -- Tournaments (Events\): join one with a code, or host one
-local tournamentBtn = SubButton(pvpWin, "TTS_TournamentsBtn", 3, "main.tournaments")
+local tournamentBtn = SubButton(pvpWin, "TTS_TournamentsBtn", 4, "main.tournaments")
 tournamentBtn:SetScript("OnClick", function()
     local win = TTS.OpenTournaments and TTS:OpenTournaments()
     if win then OpenFrom(Home(pvpWin), win) end
@@ -727,15 +734,23 @@ function M:UpdatePlayState()
     encountersBtn:SetEnabled(not inMatch)
     dailyBtn:SetEnabled(not inMatch)
     endlessBtn:SetEnabled(not inMatch)
-    tutorialBtn:SetEnabled(not inMatch and not isQueued)
     -- Decks are picked as a game starts, so one playable deck is enough. Once queued the
     -- waiting room always reopens, so the player can leave.
     waitingRoomBtn:SetEnabled(not inMatch and (isQueued or playable > 0))
+    -- Find Match works from solo games too (a match found offers to abandon one); once
+    -- searching it always works, so the player can stop
+    local Q = TTS.Queue
+    local searching = Q and Q.searching
+    local pvpGame = inMatch and not (TTS.Engine.isSolo or TTS.Engine.viewing)
+    Loc:Bind(pvpWin.findBtn, searching and "main.stopSearching" or "main.findMatch")
+    pvpWin.findBtn:SetEnabled(searching or (not pvpGame and playable > 0))
     -- Practice vs Dummy is unavailable during a game or while queued in the waiting room
     soloBtn:SetEnabled(not inMatch and not isQueued and playable > 0
         and not (TTS.DeckBuilderFrame and TTS.DeckBuilderFrame:IsShown()))
 
-    if isQueued then
+    if searching then
+        statusLabel:SetText(L("main.searching"))
+    elseif isQueued then
         statusLabel:SetText(L("main.inWaitingRoom"))
     elseif TTS.DeckBuilderFrame and TTS.DeckBuilderFrame:IsShown() then
         statusLabel:SetText(L("main.deckbuilderOpen"))
@@ -1016,6 +1031,9 @@ SlashCmdList["TRAGIC"] = function(msg)
         -- from before the rename)
         local win = (cmd == "daily") and TTS.DailyPanel or TTS.EndlessFrame
         if win then win:SetShown(not win:IsShown()) end
+    elseif cmd == "find" or cmd == "findmatch" then
+        -- The matchmaking queue (Systems\Queue.lua): start or stop searching
+        if TTS.Queue then TTS.Queue:Toggle(true) end
     elseif cmd == "queue" or cmd == "lfm" or cmd == "waiting" then
         if TTS.WaitingRoom and TTS.WaitingRoom.frame then
             if TTS.WaitingRoom.frame:IsShown() then

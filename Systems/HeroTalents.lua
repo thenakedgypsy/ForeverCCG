@@ -25,7 +25,7 @@ local H = TTS.Hero
 --   * one tier per class has targeted Arrivals (etb.target): the card has a single target
 --   * abilities only at tier 6 (the signature): a card has one
 --   * untargeted Arrivals and attack effects from different tiers just add up
--- Tier costs 1, 1, 1, 1, 0, 1: a hero at 60 costs 6 with around 6/6 stats, four or five
+-- Every tier costs 1: a hero costs 1 + its tiers, 7 at 60, with around 6/6 stats, four or five
 -- keywords and a signature ability, as strong as any card in the game.
 -- =========================================================================
 local function FriendlyBuff(p, t, kw)
@@ -59,9 +59,9 @@ H.TALENTS = {
             { id = "WAR4C", n = "Defiance",    c = 1, p = 1, t = 1, kw = { reach = true } },
         },
         {
-            { id = "WAR5A", n = "Overpower",    c = 0, p = 0, t = 0, kw = { vigilance = true } },
-            { id = "WAR5B", n = "Death Wish",   c = 0, p = 0, t = 0, kw = { deathtouch = true } },
-            { id = "WAR5C", n = "Shield Block", c = 0, p = 0, t = 0, kw = { support = true } },
+            { id = "WAR5A", n = "Overpower",    c = 1, p = 0, t = 0, kw = { vigilance = true } },
+            { id = "WAR5B", n = "Death Wish",   c = 1, p = 0, t = 0, kw = { deathtouch = true } },
+            { id = "WAR5C", n = "Shield Block", c = 1, p = 0, t = 0, kw = { support = true } },
         },
         {
             { id = "WAR6A", n = "Execute", c = 1, p = 1, t = 1,
@@ -104,11 +104,11 @@ H.TALENTS = {
             { id = "PAL4C", n = "Vengeance",          c = 1, p = 1, t = 0, kw = { enrage = true } },
         },
         {
-            { id = "PAL5A", n = "Lay on Hands", c = 0, p = 0, t = 0,
+            { id = "PAL5A", n = "Lay on Hands", c = 1, p = 0, t = 0,
               etb = { ops = { { op = "heal", to = "self_player", n = 5 } } }, text = "Arrival: You restore 5 life." },
-            { id = "PAL5B", n = "Avenger's Shield", c = 0, p = 0, t = 0,
+            { id = "PAL5B", n = "Avenger's Shield", c = 1, p = 0, t = 0,
               etb = { ops = { { op = "freeze", to = "strongest_enemy" } } }, text = "Arrival: Freeze the strongest enemy denizen." },
-            { id = "PAL5C", n = "Art of War", c = 0, p = 0, t = 0, kw = { haste = true } },
+            { id = "PAL5C", n = "Art of War", c = 1, p = 0, t = 0, kw = { haste = true } },
         },
         {
             { id = "PAL6A", n = "Divine Intervention", c = 1, p = 1, t = 1,
@@ -154,9 +154,9 @@ H.TALENTS = {
             { id = "SHA4C", n = "Purification",    c = 1, p = 1, t = 1, kw = { lifelink = true } },
         },
         {
-            { id = "SHA5A", n = "Elemental Mastery",   c = 0, p = 0, t = 0, kw = { haste = true } },
-            { id = "SHA5B", n = "Unleashed Rage",      c = 0, p = 0, t = 0, kw = { enrage = true } },
-            { id = "SHA5C", n = "Nature's Swiftness",  c = 0, p = 0, t = 0, kw = { haste = true } },
+            { id = "SHA5A", n = "Elemental Mastery",   c = 1, p = 0, t = 0, kw = { haste = true } },
+            { id = "SHA5B", n = "Unleashed Rage",      c = 1, p = 0, t = 0, kw = { enrage = true } },
+            { id = "SHA5C", n = "Nature's Swiftness",  c = 1, p = 0, t = 0, kw = { haste = true } },
         },
         {
             { id = "SHA6A", n = "Thunderstorm", c = 1, p = 1, t = 1,
@@ -201,9 +201,9 @@ H.TALENTS = {
             { id = "HUN4C", n = "Survivalist", c = 1, p = 1, t = 1, kw = { vigilance = true } },
         },
         {
-            { id = "HUN5A", n = "Spirit Bond",  c = 0, p = 0, t = 0, kw = { lifelink = true } },
-            { id = "HUN5B", n = "Hawk Eye",     c = 0, p = 0, t = 0, kw = { flying = true } },
-            { id = "HUN5C", n = "Feign Death",  c = 0, p = 0, t = 0, kw = { shielded = true } },
+            { id = "HUN5A", n = "Spirit Bond",  c = 1, p = 0, t = 0, kw = { lifelink = true } },
+            { id = "HUN5B", n = "Hawk Eye",     c = 1, p = 0, t = 0, kw = { flying = true } },
+            { id = "HUN5C", n = "Feign Death",  c = 1, p = 0, t = 0, kw = { shielded = true } },
         },
         {
             { id = "HUN6A", n = "Kill Command", c = 1, p = 1, t = 1, atk = FriendlyBuff(1, 1),
@@ -244,9 +244,9 @@ H.TALENTS = {
             { id = "ROG4C", n = "Master of Deception", c = 1, p = 1, t = 1, kw = { vigilance = true } },
         },
         {
-            { id = "ROG5A", n = "Find Weakness",     c = 0, p = 0, t = 0, kw = { trample = true } },
-            { id = "ROG5B", n = "Weapon Expertise",  c = 0, p = 0, t = 0, kw = { enrage = true } },
-            { id = "ROG5C", n = "Preparation",       c = 0, p = 0, t = 0, kw = { shielded = true } },
+            { id = "ROG5A", n = "Find Weakness",     c = 1, p = 0, t = 0, kw = { trample = true } },
+            { id = "ROG5B", n = "Weapon Expertise",  c = 1, p = 0, t = 0, kw = { enrage = true } },
+            { id = "ROG5C", n = "Preparation",       c = 1, p = 0, t = 0, kw = { shielded = true } },
         },
         {
             { id = "ROG6A", n = "Envenom", c = 1, p = 1, t = 1,
@@ -295,11 +295,11 @@ H.TALENTS = {
             { id = "PRI4C", n = "Vampiric Embrace",      c = 1, p = 1, t = 1, kw = { lifelink = true } },
         },
         {
-            { id = "PRI5A", n = "Pain Suppression", c = 0, p = 0, t = 0, kw = { bulwark = 2 } },
-            { id = "PRI5B", n = "Holy Nova", c = 0, p = 0, t = 0,
+            { id = "PRI5A", n = "Pain Suppression", c = 1, p = 0, t = 0, kw = { bulwark = 2 } },
+            { id = "PRI5B", n = "Holy Nova", c = 1, p = 0, t = 0,
               etb = { ops = { { op = "damage", to = "enemy_creatures", n = 1 }, { op = "heal", to = "self_player", n = 2 } } },
               text = "Arrival: Deal 1 damage to each enemy denizen, and you restore 2 life." },
-            { id = "PRI5C", n = "Shadowform", c = 0, p = 0, t = 0, kw = { hexproof = true } },
+            { id = "PRI5C", n = "Shadowform", c = 1, p = 0, t = 0, kw = { hexproof = true } },
         },
         {
             { id = "PRI6A", n = "Power Infusion", c = 1, p = 1, t = 1,
@@ -346,10 +346,10 @@ H.TALENTS = {
             { id = "MAG4C", n = "Ice Barrier",  c = 1, p = 0, t = 1, kw = { shielded = true } },
         },
         {
-            { id = "MAG5A", n = "Arcane Mind", c = 0, p = 0, t = 0, kw = { vigilance = true } },
-            { id = "MAG5B", n = "Blast Wave", c = 0, p = 0, t = 0,
+            { id = "MAG5A", n = "Arcane Mind", c = 1, p = 0, t = 0, kw = { vigilance = true } },
+            { id = "MAG5B", n = "Blast Wave", c = 1, p = 0, t = 0,
               etb = { ops = { { op = "damage", to = "enemy_creatures", n = 1 } } }, text = "Arrival: Deal 1 damage to each enemy denizen." },
-            { id = "MAG5C", n = "Cold Snap", c = 0, p = 0, t = 0, kw = { reach = true } },
+            { id = "MAG5C", n = "Cold Snap", c = 1, p = 0, t = 0, kw = { reach = true } },
         },
         {
             { id = "MAG6A", n = "Evocation", c = 1, p = 1, t = 1,
@@ -396,9 +396,9 @@ H.TALENTS = {
             { id = "WLK4C", n = "Ruin",                c = 1, p = 2, t = 0 },
         },
         {
-            { id = "WLK5A", n = "Dark Pact",          c = 0, p = 0, t = 0, kw = { deathtouch = true } },
-            { id = "WLK5B", n = "Demonic Sacrifice",  c = 0, p = 0, t = 0, kw = { trample = true } },
-            { id = "WLK5C", n = "Backlash",           c = 0, p = 0, t = 0, kw = { firstStrike = true } },
+            { id = "WLK5A", n = "Dark Pact",          c = 1, p = 0, t = 0, kw = { deathtouch = true } },
+            { id = "WLK5B", n = "Demonic Sacrifice",  c = 1, p = 0, t = 0, kw = { trample = true } },
+            { id = "WLK5C", n = "Backlash",           c = 1, p = 0, t = 0, kw = { firstStrike = true } },
         },
         {
             { id = "WLK6A", n = "Death Coil", c = 1, p = 1, t = 1,
@@ -444,10 +444,10 @@ H.TALENTS = {
             { id = "DRU4C", n = "Tranquil Spirit", c = 1, p = 1, t = 1, kw = { support = true } },
         },
         {
-            { id = "DRU5A", n = "Hurricane", c = 0, p = 0, t = 0,
+            { id = "DRU5A", n = "Hurricane", c = 1, p = 0, t = 0,
               etb = { ops = { { op = "damage", to = "enemy_creatures", n = 1 } } }, text = "Arrival: Deal 1 damage to each enemy denizen." },
-            { id = "DRU5B", n = "Feral Swiftness", c = 0, p = 0, t = 0, kw = { haste = true } },
-            { id = "DRU5C", n = "Barkskin",        c = 0, p = 0, t = 0, kw = { shielded = true } },
+            { id = "DRU5B", n = "Feral Swiftness", c = 1, p = 0, t = 0, kw = { haste = true } },
+            { id = "DRU5C", n = "Barkskin",        c = 1, p = 0, t = 0, kw = { shielded = true } },
         },
         {
             { id = "DRU6A", n = "Starfall", c = 1, p = 1, t = 1,

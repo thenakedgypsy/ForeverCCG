@@ -40,6 +40,7 @@ TTS = TTS or {}
 --     EditBoxOnTextChanged = function(editBox, userInput) end,
 --     -- Optional: the chat emote the first button sends ("/e <text>"), or nil for none
 --     emote = function(data) return text end,
+--     emoteKind = "matchStart",         -- the Emotes setting it falls under (TTS.Dialog:EmoteAllowed)
 -- })
 -- TTS.Dialog:Popup("TTS_SOMETHING", text1, text2, data)   -- returns the popup frame
 -- TTS.Dialog:HidePopup("TTS_SOMETHING"); TTS.Dialog:VisiblePopup("TTS_SOMETHING")
@@ -216,7 +217,7 @@ local function Arm(f)
     if InCombatLockdown() then return end
     Disarm()
     local def = f.def
-    if not (def and def.emote) then return end
+    if not (def and def.emote and D:EmoteAllowed(def.emoteKind)) then return end
     local ok, line = pcall(def.emote, f.data)
     if not (ok and type(line) == "string" and line ~= "") then return end
     line = line:gsub("[\r\n]+", " ")
@@ -239,7 +240,7 @@ local function ArmNewest()
     local list = Shown()
     for i = #list, 1, -1 do
         local f = list[i]
-        if f.def.emote then
+        if f.def.emote and D:EmoteAllowed(f.def.emoteKind) then
             if emoteFrame ~= f then Arm(f) end
             return
         end
@@ -259,19 +260,34 @@ function D:EmoteSent(frame)
     return frame ~= nil and frame == emoteSentFrame
 end
 
+-- Whether the player's Emotes settings (UI\Options.lua, TTS_Options.emotes) let this kind
+-- of emote go out: the master switch, then the kind's own ("matchStart", "matchResult",
+-- "cards", "animations"; nil = the master switch only)
+function D:EmoteAllowed(kind)
+    local O = TTS.Options
+    local db = O and O.GetDB and O:GetDB().emotes
+    if type(db) ~= "table" then return true end
+    if db.enabled == false then return false end
+    return not kind or db[kind] ~= false
+end
+
 -- Every chat emote the addon sends goes through these. In combat they are skipped: the
 -- client may block an emote sent by addon code then, which reports a blocked action.
 -- frame: the dialog being accepted, if any (the emote button may have sent it already)
-function D:SendEmote(text, frame)
+-- kind: its Emotes setting (EmoteAllowed)
+function D:SendEmote(text, frame, kind)
     if not text or text == "" or self:EmoteSent(frame) then return end
+    if not self:EmoteAllowed(kind) then return end
     if InCombatLockdown() or not SendChatMessage then return end
     pcall(SendChatMessage, text, "EMOTE")
 end
 
 -- A built-in emote token ("CHEER", "THANK", ...), delay seconds from now (checked for
--- combat when it plays)
-function D:DoEmote(token, delay)
+-- combat when it plays). kind: the setting of the chat emote it follows; the animations
+-- setting applies as well.
+function D:DoEmote(token, delay, kind)
     if not token then return end
+    if not (self:EmoteAllowed(kind) and self:EmoteAllowed("animations")) then return end
     local function Play()
         if InCombatLockdown() or not DoEmote then return end
         pcall(DoEmote, token)

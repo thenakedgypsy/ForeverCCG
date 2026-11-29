@@ -319,9 +319,9 @@ local function GiveFrom(source)
     local npcName = UnitName("npc")
     if npcName and not IsSecret(npcName) and npcName ~= "" then
         local tag = TTS.CardTag and TTS:CardTag(card.id) or TTS:CardName(card)
-        TTS.Dialog:SendEmote(L("emote.giftedCard", tag, npcName))
+        TTS.Dialog:SendEmote(L("emote.giftedCard", tag, npcName), nil, "cards")
         -- then a /ty (the THANK emote token), a moment later so it doesn't collide with the text above
-        TTS.Dialog:DoEmote("THANK", 0.5)
+        TTS.Dialog:DoEmote("THANK", 0.5, "cards")
     end
     return "give"
 end

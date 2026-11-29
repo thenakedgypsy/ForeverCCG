@@ -123,6 +123,8 @@ Systems\Daily.lua
 Systems\Endless.lua
 Data\Duels.lua
 UI\WaitingRoom.lua
+Systems\Queue.lua
+UI\QueueStatus.lua
 UI\Rules.lua
 UI\CollectionGuide.lua
 UI\PackOpener.lua

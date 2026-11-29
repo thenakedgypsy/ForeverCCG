@@ -101,9 +101,15 @@ TTS.ToggleWaitingRoom = ToggleWaitingRoom   -- (its key binding too, UI\Keybinds
 -- =========================================================================
 -- CLICKS & TOOLTIP
 -- =========================================================================
-btn:RegisterForClicks("LeftButtonUp")
-btn:SetScript("OnClick", function()
+btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+btn:SetScript("OnClick", function(_, button)
     if isDragging then return end
+
+    -- Right-Click: Find Match / Stop Searching (Systems\Queue.lua), solo games included
+    if button == "RightButton" then
+        if TTS.Queue then TTS.Queue:Toggle(true) end
+        return
+    end
 
     -- During a game the button only minimises or restores the board, whatever key is held
     -- (Options is on the board's cog); everything else waits until the game is over
@@ -211,11 +217,14 @@ local function BuildMinimapTooltip(tip)
         tip:AddLine(" ")
         tip:AddLine("|cFF00FF00" .. L("minimap.inWaitingRoom") .. "|r")
     end
+    if TTS.Queue and TTS.Queue.searching then
+        tip:AddLine("|cFF00FF00" .. L("minimap.searching", TTS.Queue:WaitedText()) .. "|r")
+    end
 
     tip:AddLine(" ")
-    -- During a game a click only minimises or restores the board (OnClick above)
-    local hints = (TTS.Engine and TTS.Engine.inMatch) and { "minimap.hintBoard", "minimap.hintMove" }
-        or { "minimap.hintMain", "minimap.hintDeck", "minimap.hintRules", "minimap.hintWaiting", "minimap.hintMove" }
+    -- During a game a left click only minimises or restores the board (OnClick above)
+    local hints = (TTS.Engine and TTS.Engine.inMatch) and { "minimap.hintBoard", "minimap.hintQueue", "minimap.hintMove" }
+        or { "minimap.hintMain", "minimap.hintDeck", "minimap.hintRules", "minimap.hintWaiting", "minimap.hintQueue", "minimap.hintMove" }
     for _, key in ipairs(hints) do
         tip:AddLine("|cFF808080" .. L(key) .. "|r")
     end

@@ -29,10 +29,10 @@ K.GROUPS = {
         { id = "deckbuilder", binding = "FCCG_TOGGLE_DECKBUILDER" },
         { id = "rules",       binding = "FCCG_TOGGLE_RULES" },
         { id = "waiting",     binding = "FCCG_TOGGLE_WAITING" },
+        { id = "findMatch",   binding = "FCCG_FIND_MATCH" },
         { id = "options",     binding = "FCCG_TOGGLE_OPTIONS" },
     } },
     { key = "keybinds.game", actions = {
-        { id = "minimize",    binding = "FCCG_BOARD_MINIMIZE" },
         { id = "restore",     binding = "FCCG_BOARD_RESTORE" },
         { id = "boardToggle", binding = "FCCG_BOARD_TOGGLE" },
         { id = "endTurn",     binding = "FCCG_END_TURN" },
@@ -82,11 +82,9 @@ local RUN = {
     end,
     rules = function() Toggle(TTS.RulesFrame) end,
     waiting = function() if TTS.ToggleWaitingRoom then TTS.ToggleWaitingRoom() end end,
+    -- A key press, so the queue's channel line can be typed (Systems\Queue.lua)
+    findMatch = function() if TTS.Queue then TTS.Queue:Toggle(true) end end,
     options = function() Toggle(TTS.OptionsFrame) end,
-    minimize = function()
-        local B = TTS.BoardFrame
-        if InMatch() and B and B:IsShown() then B:Minimize() end
-    end,
     restore = function()
         local B = TTS.BoardFrame
         if InMatch() and B and not B:IsShown() then B:Show() end

@@ -172,12 +172,13 @@ TTS.Dialog:Register("TTS_PRIZE", {
     text = "%s",
     button1 = OKAY or "Okay",
     emote = PrizeEmote,
+    emoteKind = "cards",
     -- The emote, then a /cheer (OK only: Escape skips them)
     OnAccept = function(self)
         local text = PrizeEmote()
         if not text then return end
-        TTS.Dialog:SendEmote(text, self)
-        TTS.Dialog:DoEmote("CHEER", 0.5)
+        TTS.Dialog:SendEmote(text, self, "cards")
+        TTS.Dialog:DoEmote("CHEER", 0.5, "cards")
     end,
     OnHide = function()
         if prizeCard then prizeCard:Hide() end

@@ -1049,6 +1049,8 @@ local UI_SOUNDS = {
     -- epic and legendary loot toasts
     rareCard = { kit = "UI_EPICLOOT_TOAST",     id = 31578, legacy = "igQuestListComplete" },
     foilCard = { kit = "UI_LEGENDARY_LOOT_TOAST", id = 63971, legacy = "LevelUp" },
+    -- The matchmaking queue found a game (Systems\Queue.lua): the game's ready check
+    matchFound = { kit = "READY_CHECK", id = 8960, legacy = "ReadyCheck" },
 }
 
 -- Returns whether it will play, and its handle when the client gives one

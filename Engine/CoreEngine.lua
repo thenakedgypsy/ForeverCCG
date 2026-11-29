@@ -144,8 +144,8 @@ end
 -- Sends a chat emote (unless skipChat: it has gone already) and its built-in emote, which
 -- is played a moment later so it does not collide with the emote text
 local function SendEmote(emoteText, followUp, skipChat)
-    if not skipChat then TTS.Dialog:SendEmote(emoteText) end
-    TTS.Dialog:DoEmote(followUp, 0.5)
+    if not skipChat then TTS.Dialog:SendEmote(emoteText, nil, "matchResult") end
+    TTS.Dialog:DoEmote(followUp, 0.5, "matchResult")
 end
 
 function E:PlayMatchEmote(outcome, opponentName, rating)
@@ -180,6 +180,7 @@ TTS.Dialog:Register("TTS_MATCH_RESULT", {
     button1 = ACCEPT or "Accept",
     -- With the controller UI on, Accept is a secure macro button that sends this itself
     emote = function(data) return (ResultEmote(data)) end,
+    emoteKind = "matchResult",
     OnAccept = function(self, data)
         local emoteText, followUp = ResultEmote(data)
         SendEmote(emoteText, followUp, TTS.Dialog:EmoteSent(self))
@@ -1315,6 +1316,9 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
         if WR.isQueued then WR:ToggleQueue() end
         if WR.frame then WR.frame:Hide() end
     end
+    -- A PvP game takes the player out of the matchmaking queue too; a solo game doesn't
+    -- (Systems\Queue.lua: a match found then offers to abandon it)
+    if TTS.Queue and not isSolo then TTS.Queue:OnMatchStart(opponentName) end
 
     if TTS.MatchLog and TTS.MatchLog.Clear then
         TTS.MatchLog:Clear()

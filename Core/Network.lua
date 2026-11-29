@@ -42,6 +42,10 @@ local LFM_CHANNEL = "FCCGTTSE"
 local function CurrentChannel()
     return LFM_CHANNEL
 end
+-- The matchmaking queue's own channel (Systems\Queue.lua), joined and placed alongside
+-- FCCGTTSE: its hello lines reach only the queue, so players in the waiting room are left alone
+local QUEUE_CHANNEL = "FCCGQ"
+local OUR_CHANNELS = { LFM_CHANNEL, QUEUE_CHANNEL }
 
 -- Seconds the receiver has to click Accept/Decline on the challenge popup
 local CHALLENGE_POPUP_TIMEOUT = 60
@@ -135,23 +139,27 @@ function TTS:SafeAfter(seconds, callback)
     C_Timer.After(seconds, callback)
 end
 
--- Returns the channel number of our channel, or nil if we haven't joined it
-local function GetLFMChannelId()
-    local id = GetChannelName(CurrentChannel())
+-- Returns the channel number of one of our channels (default FCCGTTSE), or nil if we haven't joined it
+local function GetLFMChannelId(name)
+    local id = GetChannelName(name or CurrentChannel())
     if id and id > 0 then return id end
     return nil
 end
 
 -- Joined the way /join does (JoinPermanentChannel): on Forever a channel joined with
 -- JoinTemporaryChannel can't be typed in. No chat window is given, so its lines stay hidden.
+-- Joins both of ours (FCCGTTSE and the queue's).
 local function JoinLFMChannel()
-    if GetLFMChannelId() then return end
-    if JoinPermanentChannel then
-        JoinPermanentChannel(CurrentChannel())
-    elseif JoinChannelByName then
-        JoinChannelByName(CurrentChannel())
-    else
-        JoinTemporaryChannel(CurrentChannel())
+    for _, name in ipairs(OUR_CHANNELS) do
+        if not GetLFMChannelId(name) then
+            if JoinPermanentChannel then
+                JoinPermanentChannel(name)
+            elseif JoinChannelByName then
+                JoinChannelByName(name)
+            else
+                JoinTemporaryChannel(name)
+            end
+        end
     end
 end
 
@@ -179,7 +187,9 @@ local function RejoinLFMChannel()
         return
     end
     HideChannelNotices()
-    LeaveChannelByName(CurrentChannel())
+    for _, name in ipairs(OUR_CHANNELS) do
+        if GetLFMChannelId(name) then LeaveChannelByName(name) end
+    end
     TTS:SafeAfter(REJOIN_GAP, JoinLFMChannel)
 end
 TTS.Net.RejoinLFMChannel = RejoinLFMChannel
@@ -199,16 +209,26 @@ do
         pcall(C_ChatInfo.SwapChatChannelsByChannelIndex, a, b)
     end
 
-    local function MoveChannelLast()
+    -- Whether slot i holds one of our channels: going behind the other channels, ours never
+    -- swap with each other (or each pass would swap them back)
+    local function IsOurSlot(i)
+        for _, name in ipairs(OUR_CHANNELS) do
+            if GetLFMChannelId(name) == i then return true end
+        end
+        return false
+    end
+
+    -- name: which of our channels (FCCGTTSE first, then the queue's, which goes below it)
+    local function MoveChannelLast(name)
         if not (C_ChatInfo and C_ChatInfo.SwapChatChannelsByChannelIndex) then return end
-        local ours = GetLFMChannelId()
+        local ours = GetLFMChannelId(name)
         if not ours then return end
         local free
-        local occupied = {}     -- slots above ours with a channel in them, lowest first
+        local occupied = {}     -- slots above ours with someone else's channel in them, lowest first
         for i = ours + 1, LAST_SLOT do
             if (GetChannelName(i) or 0) > 0 then
-                occupied[#occupied + 1] = i
-            else
+                if not IsOurSlot(i) then occupied[#occupied + 1] = i end
+            elseif not free or i > free then
                 free = i
             end
         end
@@ -218,9 +238,9 @@ do
                 placing = true
                 TTS:SafeAfter(SWAP_CHECK, function()
                     placing = false
-                    if GetLFMChannelId() == ours then
+                    if GetLFMChannelId(name) == ours then
                         freeSwapFails = true
-                        MoveChannelLast()
+                        MoveChannelLast(name)
                     end
                 end)
             end
@@ -237,7 +257,11 @@ do
         placing = true
         TTS:SafeAfter(PLACE_DELAY, function()
             placing = false
-            MoveChannelLast()
+            MoveChannelLast(LFM_CHANNEL)
+            -- The queue's once the first swap has been checked
+            TTS:SafeAfter(SWAP_CHECK + 1, function()
+                if not placing then MoveChannelLast(QUEUE_CHANNEL) end
+            end)
         end)
     end
 
@@ -255,7 +279,9 @@ local function RejoinNoticeFilter(_, _, notice, ...)
     local baseName = select(8, ...)
     local channelName = select(3, ...)
     local function ours(s)
-        return not IsSecret(s) and type(s) == "string" and s:upper():find(LFM_CHANNEL, 1, true) ~= nil
+        if IsSecret(s) or type(s) ~= "string" then return false end
+        s = s:upper()
+        return s:find(LFM_CHANNEL, 1, true) ~= nil or s:find(QUEUE_CHANNEL, 1, true) ~= nil
     end
     if ours(baseName) or ours(channelName) then
         return true
@@ -562,7 +588,7 @@ TTS.Net.routes = {}
 -- replacing one of the same kind still waiting to go out
 function TTS.Net:BroadcastLFM(msg, announce)
     local low = announce and "mid" or true
-    local key = announce and (msg:match("^(LFM_[%u_]+)") or msg) or nil
+    local key = announce and (msg:match("^(LFM_[%u_]+)") or msg:match("^(Q_[%u_]+)") or msg) or nil
     if IsInRaid and IsInRaid(LE_PARTY_CATEGORY_HOME) then
         QueueSend(msg, "RAID", nil, low, nil, key)
     elseif IsInGroup and IsInGroup(LE_PARTY_CATEGORY_HOME) then
@@ -1066,10 +1092,12 @@ local lastLineText, lastLineAt = nil, -math.huge
 
 -- Only from a click handler, or code it runs straight away: typed chat sent from anywhere
 -- else (a timer, an event) is blocked by the game
-local function SayInChannel(body)
-    local id = GetLFMChannelId()
+-- channelName, tag: the queue's channel and QUEUE_LINE_TAG (TTS.Net:SayInQueue), else FCCGTTSE's
+local QUEUE_LINE_TAG = "FCCGQ1:"
+local function SayInChannel(body, channelName, tag)
+    local id = GetLFMChannelId(channelName)
     if not id or not SendChatMessage then return false end
-    local text = LINE_TAG .. body
+    local text = (tag or LINE_TAG) .. body
     if text == lastLineText and GetTime() - lastLineAt < LINE_REPEAT_GAP then return true end
     lastLineText, lastLineAt = text, GetTime()
     SendChatMessage(text, "CHANNEL", nil, id)
@@ -1085,6 +1113,11 @@ end
 
 function TTS.Net:SayLeave()
     SayInChannel("L:" .. MyName())
+end
+
+-- The queue's lines (Systems\Queue.lua), into its own channel: click handlers only, as above
+function TTS.Net:SayInQueue(body)
+    return SayInChannel(body, QUEUE_CHANNEL, QUEUE_LINE_TAG)
 end
 
 local function OnChannelLine(text)
@@ -1114,20 +1147,22 @@ local function OnChannelLine(text)
     end
 end
 
--- "5. FCCGTTSE" or "FCCGTTSE" -> is it ours
-local function IsOurChannel(...)
+-- "5. FCCGTTSE" or "FCCGTTSE" -> is it ours (wanted: which one, default FCCGTTSE)
+local function IsNamedChannel(wanted, ...)
     for i = 1, select("#", ...) do
         local s = select(i, ...)
-        if not IsSecret(s) and type(s) == "string" and s:gsub("^%d+%.%s*", ""):upper() == LFM_CHANNEL then return true end
+        if not IsSecret(s) and type(s) == "string" and s:gsub("^%d+%.%s*", ""):upper() == wanted then return true end
     end
     return false
 end
+local function IsOurChannel(...) return IsNamedChannel(LFM_CHANNEL, ...) end
 
--- Our lines never show in chat (the channel isn't in a chat window, unless someone adds it)
+-- Our lines never show in chat (the channels aren't in a chat window, unless someone adds them)
 if ChatFrame_AddMessageEventFilter then
     ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", function(_, _, text, ...)
         if IsSecret(text) then return false end
-        if type(text) == "string" and text:sub(1, #LINE_TAG) == LINE_TAG then return true end
+        if type(text) == "string" and (text:sub(1, #LINE_TAG) == LINE_TAG
+            or text:sub(1, #QUEUE_LINE_TAG) == QUEUE_LINE_TAG) then return true end
         return false, text, ...
     end)
 end
@@ -1137,7 +1172,14 @@ lineFrame:RegisterEvent("CHAT_MSG_CHANNEL")
 -- text, playerName, languageName, channelName, playerName2, specialFlags, zoneChannelID,
 -- channelIndex, channelBaseName
 lineFrame:SetScript("OnEvent", function(_, _, text, _, _, channelName, _, _, _, _, baseName)
-    if IsSecret(text) or type(text) ~= "string" or text:sub(1, #LINE_TAG) ~= LINE_TAG then return end
+    if IsSecret(text) or type(text) ~= "string" then return end
+    if text:sub(1, #QUEUE_LINE_TAG) == QUEUE_LINE_TAG then
+        if IsNamedChannel(QUEUE_CHANNEL, baseName, channelName) and TTS.Queue then
+            TTS.Queue:OnChannelLine(text:sub(#QUEUE_LINE_TAG + 1))
+        end
+        return
+    end
+    if text:sub(1, #LINE_TAG) ~= LINE_TAG then return end
     if not IsOurChannel(baseName, channelName) then return end
     OnChannelLine(text)
 end)
@@ -1418,7 +1460,8 @@ function TTS.Net:OnChannelMessage(message, sender, chatType)
         else
             self:OnReceive(inner, from)
         end
-    elseif message:match("^LFM_") then
+    elseif message:match("^LFM_") or message:match("^Q_") then
+        -- (Q_: the matchmaking queue's presence, Systems\Queue.lua)
         self:OnReceive(message, sender)
     elseif message:match("^CARD_SHOUT:") and chatType == "GUILD" then
         -- A guildmate found a foil or boss card (UI\CardToast.lua)
@@ -1533,6 +1576,37 @@ function TTS.Net:SendEnvelope(target, envelope, low, onSent)
     else
         SendDirect(envelope, "WHISPER", target, low, onSent)
     end
+end
+
+-- =========================================================================
+-- FOR THE MATCHMAKING QUEUE (Systems\Queue.lua)
+-- =========================================================================
+-- An addressed message ("T:" envelope) with the game traffic. Unlike Send it also goes during
+-- a solo game: the queue keeps searching then, and its replies (QBUSY, DECLINE, ...) must go.
+function TTS.Net:SendQueue(target, msg)
+    if not target or target == "" then return end
+    target = NormalizeName(target)
+    self:SendEnvelope(target, "T:" .. target .. ":" .. MyName() .. ":" .. msg, false)
+end
+
+-- A bare message (Q_HERE, Q_LEAVE) whispered to one player, with the background traffic
+function TTS.Net:WhisperQueue(target, msg)
+    SendDirect(msg, "WHISPER", target, "mid")
+end
+
+TTS.Net.NewMatchId = NewMatchId
+TTS.Net.OpponentLines = OpponentLines
+TTS.Net.SameName = SameName
+TTS.Net.NormalizeName = NormalizeName
+TTS.Net.DECK_PICK_TIMEOUT = DECK_PICK_TIMEOUT
+
+-- Whether a challenge we sent is still waiting on an answer (the queue sends none meanwhile)
+function TTS.Net:HasLiveInvite()
+    local now = time()
+    for _, invite in pairs(self.outgoingInvites) do
+        if now - (invite.sentAt or 0) <= INVITE_EXPIRY then return true end
+    end
+    return false
 end
 
 -- Attack declarations are normally one atomic message, so the receiver never sees a
@@ -1771,6 +1845,8 @@ local function VersionsCompatible(a, b)
     if not aMaj or not bMaj then return a == b end
     return tonumber(aMaj) == tonumber(bMaj) and tonumber(aMin) == tonumber(bMin)
 end
+
+TTS.Net.VersionsCompatible = VersionsCompatible   -- (the queue's too, Systems\Queue.lua)
 
 local function ReportVersionMismatch(otherName, otherVersion)
     Print(L("net.versionMismatch", otherName, VersionText(otherVersion), TTS.VERSION))
@@ -2168,7 +2244,39 @@ function TTS.Net:CloseAcceptedPopup(name)
     if not (self.acceptedBy and name and self.acceptedBy:lower() == name:lower()) then return false end
     self.acceptedBy = nil
     TTS.Dialog:HidePopup("TTS_CHALLENGE_ACCEPTED")
+    TTS.Dialog:HidePopup("TTS_QUEUE_ACCEPTED")   -- (the queue's, Systems\Queue.lua)
     return true
+end
+
+-- A challenge we accepted (the challenge popup, or the queue's Match found popup): pick a
+-- deck, then ACCEPT. The ACCEPT goes once the deck is picked, so the challenger (who goes
+-- first) can't start before we're ready. timeout: seconds the deck picker gives.
+function TTS.Net:BeginAcceptedChallenge(sender, theirVersion, theirMatchId, theirScore, theirPvP, timeout)
+    TTS.DeckPicker:Open({
+        opponent = sender,
+        timeout = timeout,
+        onPick = function()
+            if TTS.Engine and TTS.Engine.inMatch then
+                TTS.Net:Send(sender, "DECLINE:IN_MATCH")
+                return
+            end
+            TTS.Net:Send(sender, "ACCEPT:" .. TTS.VERSION .. ":" .. theirMatchId .. ":" .. MyScore() .. ":" .. MyPvP())
+            TTS.Net.matchId = theirMatchId
+            TTS.Net:BeginMatchSequence(theirVersion)
+            TTS.Net:AddContact(sender)
+            TTS.Engine:StartMatch(sender, false, false)
+            TTS.Engine.opponentScore = theirScore
+            TTS.Engine.opponentPvP = theirPvP
+            TTS.Engine.remoteState.handCount = 7
+            -- They choose their deck only now: shown until their first message (ACTION below)
+            TTS.Engine.awaitingDeckPick = true
+            TTS.Engine:Log(L("log.waitDeckPick", sender), "SYSTEM")
+            TTS.Engine:RefreshUI()
+        end,
+        onCancel = function()
+            TTS.Net:Send(sender, "DECLINE:REFUSED")
+        end,
+    })
 end
 
 function TTS.Net:OnReceive(msg, sender)
@@ -2179,6 +2287,13 @@ function TTS.Net:OnReceive(msg, sender)
 
     if cmd:sub(1, 5) == "SPEC_" then
         if TTS.Spectate then TTS.Spectate:OnMessage(cmd, msg, parts, sender) end
+        return
+    end
+
+    -- The matchmaking queue (Systems\Queue.lua)
+    if cmd == "Q_HERE" or cmd == "Q_LEAVE" or cmd == "QINVITE" or cmd == "QACK"
+        or cmd == "QBUSY" or cmd == "QREADY" then
+        if TTS.Queue then TTS.Queue:OnMessage(cmd, msg, parts, sender) end
         return
     end
 
@@ -2334,6 +2449,7 @@ function TTS.Net:OnReceive(msg, sender)
         if picker and picker:IsPendingWith(sender) then return end
         if (TTS.Net.incomingChallenge and not SameName(TTS.Net.incomingChallenge, sender))
             or TTS.Net.acceptedBy
+            or (TTS.Queue and TTS.Queue.outgoing)   -- a queue challenge of ours is out
             or (picker and picker:IsPending() and not picker:IsPendingWith(sender)) then
             TTS.Net:Send(sender, "DECLINE:BUSY")
             Print(L("net.autoDeclineBusy", sender))
@@ -2352,6 +2468,7 @@ function TTS.Net:OnReceive(msg, sender)
                 if (TTS.Engine and TTS.Engine.inMatch) or (TTS.Engine and not TTS.Engine:HasPlayableDeck()) then return nil end
                 return L("emote.started", sender)
             end,
+            emoteKind = "matchStart",
             OnAccept = function(self)
                 if TTS.Engine and TTS.Engine.inMatch then
                     TTS.Net:Send(sender, "DECLINE:IN_MATCH")
@@ -2363,36 +2480,12 @@ function TTS.Net:OnReceive(msg, sender)
                     Print(L("net.acceptDeckSize"))
                     return
                 end
-                -- Pick a deck, then accept. The ACCEPT goes once the deck is picked, so the
-                -- challenger (who goes first) can't start before we're ready.
+                -- Pick a deck, then accept (BeginAcceptedChallenge).
                 -- Announce the game from this native popup's button (blocked from the deck picker's)
-                TTS.Dialog:SendEmote(L("emote.started", sender), self)
+                TTS.Dialog:SendEmote(L("emote.started", sender), self, "matchStart")
                 local timeLeft = receivedAt + INVITE_EXPIRY - DECK_PICK_MARGIN - time()
-                TTS.DeckPicker:Open({
-                    opponent = sender,
-                    timeout = math.max(5, math.min(DECK_PICK_TIMEOUT, timeLeft)),
-                    onPick = function()
-                        if TTS.Engine and TTS.Engine.inMatch then
-                            TTS.Net:Send(sender, "DECLINE:IN_MATCH")
-                            return
-                        end
-                        TTS.Net:Send(sender, "ACCEPT:" .. TTS.VERSION .. ":" .. theirMatchId .. ":" .. MyScore() .. ":" .. MyPvP())
-                        TTS.Net.matchId = theirMatchId
-                        TTS.Net:BeginMatchSequence(theirVersion)
-                        TTS.Net:AddContact(sender)
-                        TTS.Engine:StartMatch(sender, false, false)
-                        TTS.Engine.opponentScore = theirScore
-                        TTS.Engine.opponentPvP = theirPvP
-                        TTS.Engine.remoteState.handCount = 7
-                        -- They choose their deck only now: shown until their first message (ACTION below)
-                        TTS.Engine.awaitingDeckPick = true
-                        TTS.Engine:Log(L("log.waitDeckPick", sender), "SYSTEM")
-                        TTS.Engine:RefreshUI()
-                    end,
-                    onCancel = function()
-                        TTS.Net:Send(sender, "DECLINE:REFUSED")
-                    end,
-                })
+                TTS.Net:BeginAcceptedChallenge(sender, theirVersion, theirMatchId, theirScore, theirPvP,
+                    math.max(5, math.min(DECK_PICK_TIMEOUT, timeLeft)))
             end,
             OnCancel = function()
                 TTS.Net:Send(sender, "DECLINE:REFUSED")
@@ -2418,38 +2511,45 @@ function TTS.Net:OnReceive(msg, sender)
         TTS.Net.pendingInvites[key] = nil
         TTS.Net.outgoingInvites[key] = nil
 
+        -- (These cancels go as the queue's do, so they still go during a solo game, which the
+        -- queue keeps searching through: Send holds everything back then)
         -- Ignore accepts for challenges we never sent (or that have expired)
         if not invite or (time() - invite.sentAt) > INVITE_EXPIRY then
-            TTS.Net:Send(sender, "CANCEL:NOT_INVITED")
+            TTS.Net:SendQueue(sender, "CANCEL:NOT_INVITED")
             return
         end
 
         local theirVersion = parts[2]
         if not VersionsCompatible(theirVersion, TTS.VERSION) then
-            TTS.Net:Send(sender, "CANCEL:VERSION:" .. TTS.VERSION)
-            ReportVersionMismatch(sender, theirVersion)
+            TTS.Net:SendQueue(sender, "CANCEL:VERSION:" .. TTS.VERSION)
+            if not invite.queue then ReportVersionMismatch(sender, theirVersion) end
             return
         end
 
         -- The accept must echo the match id we generated for this challenge
         if parts[3] ~= invite.matchId then
-            TTS.Net:Send(sender, "CANCEL:NOT_INVITED")
+            TTS.Net:SendQueue(sender, "CANCEL:NOT_INVITED")
             return
         end
 
-        if (TTS.Engine and TTS.Engine.inMatch) or TTS.Net.acceptedBy
+        -- A queue game can be accepted from a solo game, which its popup offers to abandon
+        local E = TTS.Engine
+        local soloOk = invite.queue and E and E.inMatch and E.isSolo and not E.viewing
+        if (E and E.inMatch and not soloOk) or TTS.Net.acceptedBy
             or (TTS.DeckPicker and TTS.DeckPicker:IsPending()) then
-            TTS.Net:Send(sender, "CANCEL:IN_MATCH")
+            TTS.Net:SendQueue(sender, "CANCEL:IN_MATCH")
             Print(L("net.acceptedInMatch", sender))
+            if invite.queue and TTS.Queue then TTS.Queue:OnOutgoingEnded(sender) end
             return
         end
-        if TTS.Engine and not TTS.Engine:HasPlayableDeck() then
-            TTS.Net:Send(sender, "CANCEL:NO_DECK")
+        if E and not E:HasPlayableDeck() then
+            TTS.Net:SendQueue(sender, "CANCEL:NO_DECK")
             Print(L("net.acceptedDeckSize"))
+            if invite.queue and TTS.Queue then TTS.Queue:OnOutgoingEnded(sender) end
             return
         end
 
-        Print(L("net.accepted", sender))
+        if not invite.queue then Print(L("net.accepted", sender)) end
         TTS.Net:AddContact(sender)
         local theirScore = tonumber(parts[4])
         local theirPvP = TTS.PvP.Parse(parts[5], parts[6], parts[7])
@@ -2504,14 +2604,20 @@ function TTS.Net:OnReceive(msg, sender)
                 end,
             })
         end
+        -- A queue game: its own popup, with a way out (the player may be away from the keyboard)
+        if invite.queue and TTS.Queue then
+            TTS.Queue:ShowAccepted(sender, OpenPicker, theirScore, theirPvP, DECK_PICK_TIMEOUT / 2)
+            return
+        end
         -- (The addon's own dialog: UI\Dialog.lua,
         -- where its button is a secure macro button that sends the emote itself)
         TTS.Dialog:Register("TTS_CHALLENGE_ACCEPTED", {
             text = L("net.acceptedPopup", sender) .. "\n\n" .. OpponentLines(theirScore, theirPvP),
             button1 = L("net.chooseDeck"),
             emote = function() return L("emote.started", sender) end,
+            emoteKind = "matchStart",
             OnAccept = function(self)
-                TTS.Dialog:SendEmote(L("emote.started", sender), self)
+                TTS.Dialog:SendEmote(L("emote.started", sender), self, "matchStart")
                 OpenPicker()
             end,
             -- The timeout (there is no Cancel button, and Escape doesn't close it)
@@ -2526,11 +2632,17 @@ function TTS.Net:OnReceive(msg, sender)
 
     elseif cmd == "DECLINE" or cmd == "CANCEL" then
         local key = sender:lower()
-        local wasInvited = TTS.Net.outgoingInvites[key] ~= nil
+        local invite = TTS.Net.outgoingInvites[key]
+        local wasInvited = invite ~= nil
         TTS.Net.pendingInvites[key] = nil
         TTS.Net.outgoingInvites[key] = nil
 
         local reason = parts[2] or "Declined"
+        -- Our queue challenge turned down: the queue moves on, without a word in chat
+        if invite and invite.queue and cmd == "DECLINE" and TTS.Queue then
+            TTS.Queue:OnDeclined(sender, reason)
+            return
+        end
         -- Gone while we were still picking a deck for the game with them
         if TTS.Net:CloseAcceptedPopup(sender) then
             wasInvited = true
@@ -2540,6 +2652,8 @@ function TTS.Net:OnReceive(msg, sender)
         end
         if cmd == "CANCEL" and IsMatchOpponent(sender) then
             TTS.Engine:EndMatch("cancelled", L("end.setupCancelled"))
+            -- A queue game called off before it began: back into the queue
+            if TTS.Queue then TTS.Queue:OnGameCancelled(sender) end
         elseif not wasInvited and cmd == "DECLINE" then
             -- Not a reply to anything we sent
             return
