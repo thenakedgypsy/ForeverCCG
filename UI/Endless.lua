@@ -172,7 +172,7 @@ local function PaintHeader()
     chargeLabel:SetText(L("endless.chargesShort"))
     bestLabel:SetText(L("endless.bestShort", GOLD .. X:Best() .. "|r"))
     local run = X:Run()
-    runText:SetText(run and run.stage ~= "draft" and run.stage ~= "prayers"
+    runText:SetText(run and run.stage ~= "draft" and run.stage ~= "draftcut" and run.stage ~= "prayers"
         and L("endless.runWins", (run.fight or 1) - 1) or "")
 end
 
@@ -207,6 +207,15 @@ local function ShowPreview(cardId)
     preview:Show()
 end
 local function HidePreview() if preview then preview:Hide() end end
+
+-- The card's tooltip at the cursor (keywords, abilities and symbols stack beside it)
+local function ShowCardTip(owner, cardId)
+    local card = cardId and TTS.Cards[cardId]
+    if card and TTS.Tooltip then
+        TTS.Tooltip:ShowCard(owner, "ANCHOR_CURSOR", cardId, { foil = card.alwaysFoil })
+    end
+end
+local function HideCardTip(owner) if TTS.Tooltip then TTS.Tooltip:Hide(owner) end end
 
 -- =========================================================================
 -- DECK PANEL (right): colours, mana curve, the list
@@ -248,8 +257,8 @@ local function DeckLine(i)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.12)
-    b:SetScript("OnEnter", function(self) ShowPreview(self.cardId) end)
-    b:SetScript("OnLeave", HidePreview)
+    b:SetScript("OnEnter", function(self) ShowPreview(self.cardId); ShowCardTip(self, self.cardId) end)
+    b:SetScript("OnLeave", function(self) HidePreview(); HideCardTip(self) end)
     b:SetScript("OnClick", function(self) if deckClick then deckClick(self.cardId) end end)
     deckLines[i] = b
     return b
@@ -342,7 +351,8 @@ local function ShowPickPips(done)
             elseif i == done + 1 then p:SetColorTexture(1, 1, 1, 0.9)
             else p:SetColorTexture(0.25, 0.25, 0.25, 1) end
             p:Show()
-            p.ring:SetShown(X.RARE_PICKS[i] and true or false)
+            -- (rare picks are random per run: ringed once reached, never ahead)
+            p.ring:SetShown(i <= done + 1 and X:IsRarePick(i))
         else
             p:Hide(); p.ring:Hide()
         end
@@ -374,8 +384,10 @@ for i = 1, OFFER do
     b:SetScript("OnEnter", function(self)
         self.glow:Show()
         self:SetPoint("TOPLEFT", main, "TOPLEFT", self.x, self.y + 8)
+        ShowCardTip(self, self.cardId)
     end)
     b:SetScript("OnLeave", function(self)
+        HideCardTip(self)
         self.glow:Hide()
         self:SetPoint("TOPLEFT", main, "TOPLEFT", self.x, self.y)
     end)
@@ -398,12 +410,17 @@ local function ShowCards(list, badges, onClick)
             end
             TTS.PaintPreviewCard(b.face, card, card.alwaysFoil)
             b.face:Show()
+            b.cardId = id
             b.badge:SetText(badges and badges[i] or "")
             b.glow:Hide()
             b:SetPoint("TOPLEFT", main, "TOPLEFT", b.x, b.y)
             b:SetScript("OnClick", function() if onClick then onClick(i) end end)
             b:Show()
+            -- The next offer landed under the cursor: its tooltip, not the picked card's
+            if b:IsMouseOver() then ShowCardTip(b, id) end
         else
+            HideCardTip(b)
+            b.cardId = nil
             b:Hide()
         end
     end
@@ -593,6 +610,19 @@ tertiary:SetPoint("LEFT", secondary, "RIGHT", 8, 0)
 local danger = PanelButton(F, 120, 24)
 danger:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", 0, -30)
 
+-- A stage can give a button a tooltip: b.tip = { title, text } (cleared by Reset)
+for _, b in ipairs({ primary, secondary, tertiary, danger }) do
+    if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end
+    b:HookScript("OnEnter", function(self)
+        if not self.tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(self.tip[1])
+        GameTooltip:AddLine(self.tip[2], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function(self) if self.tip then GameTooltip:Hide() end end)
+end
+
 TTS.Dialog:Register("TTS_ENDLESS_ABANDON", {
     text = "%s",
     button1 = YES or "Yes",
@@ -634,6 +664,7 @@ local function Reset()
         b:Hide()
         b:SetScript("OnClick", nil)
         b:Enable()
+        b.tip = nil
     end
     hint:SetText("")
     deckClick = nil
@@ -667,12 +698,46 @@ end
 local function ShowDraft(run)
     local k = #run.picks + 1
     stageTitle:SetText(L("endless.draft.title", k, X.DRAFT_PICKS))
-    if X.RARE_PICKS[k] then stageBadge:SetText(ORANGE .. L("endless.rarePick") .. "|r") end
-    stageSub:SetText(GREY .. L("endless.draft.hint", OFFER) .. "|r")
+    stageSub:SetText(GREY .. L("endless.draft.hint", OFFER, X.DRAFT_PICKS, X.DRAFT_CUTS) .. "|r")
     ShowPickPips(#run.picks)
-    local badges = {}
-    if X.RARE_PICKS[k] then badges[1] = ORANGE .. L("endless.rare") .. "|r" end
+    local badges, rare = {}, false
+    for i = 1, OFFER do
+        if X:IsRareSlot(i) then
+            badges[i] = ORANGE .. L("endless.rare") .. "|r"
+            rare = true
+        end
+    end
+    if rare then stageBadge:SetText(ORANGE .. L("endless.rarePick") .. "|r") end
     ShowCards(run.offer, badges, function(i) X:Pick(i) end)
+    -- A draft "mulligan": swap the whole offer for a new one
+    local left = X:RerollsLeft()
+    secondary:SetText(L("endless.reroll", left))
+    secondary:SetScript("OnClick", function() X:Reroll() end)
+    secondary.tip = { L("endless.reroll.title"), L("endless.reroll.tip", X.REROLLS) }
+    if left <= 0 then secondary:Disable() end
+    secondary:Show()
+    FillDeck(run.deck)
+end
+
+-- After the last pick: click deck lines to set cards aside (they show where the offer was;
+-- click one there to put it back), then Confirm
+local function ShowDraftCut(run)
+    local left = X:DraftCutsLeft()
+    stageTitle:SetText(L("endless.draftcut.title", X.DRAFT_CUTS))
+    stageSub:SetText(GREY .. L("endless.draftcut.hint", X.DRAFT_CUTS) .. "|r")
+    ShowPickPips(X.DRAFT_PICKS)
+    local badges = {}
+    for i = 1, #(run.cut or {}) do badges[i] = RED .. L("endless.draftcut.badge") .. "|r" end
+    ShowCards(run.cut, badges, function(i) X:DraftRestore(i) end)
+    if left > 0 then
+        deckClick = function(id) X:DraftCut(id) end
+        hint:SetText(GOLD .. L(left == 1 and "endless.draftcut.left1" or "endless.draftcut.left", left) .. "|r")
+    end
+    primary:SetText(L("endless.confirm"))
+    primary:SetScript("OnClick", function() X:ConfirmDraftCut() end)
+    if left > 0 then primary:Disable() end
+    primary:Show()
+    deckPanel:Show()
     FillDeck(run.deck)
 end
 
@@ -968,6 +1033,9 @@ function F:Refresh()
     elseif run.stage == "draft" then
         deckPanel:Show()
         ShowDraft(run)
+    elseif run.stage == "draftcut" then
+        deckPanel:Show()
+        ShowDraftCut(run)
     elseif run.stage == "prayers" then
         deckPanel:Show()
         ShowPrayers(run)

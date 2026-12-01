@@ -1413,12 +1413,8 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
     -- Started at a campfire with them? (Campfire.lua, checked at the start only)
     if TTS.Campfire then TTS.Campfire:BeginMatch(self.isSolo, self.opponent) end
 
-    if not (scripted and scripted.fixedOrder) then
-        for i = #self.localState.deck, 2, -1 do
-            local j = self:Rand(i)
-            self.localState.deck[i], self.localState.deck[j] = self.localState.deck[j], self.localState.deck[i]
-        end
-    end
+    -- (a fair opening hand: 2-4 Prayers, FAIR OPENING HAND)
+    if not (scripted and scripted.fixedOrder) then self:FairShuffle(self.localState.deck, 7) end
 
     for _ = 1, 7 do self:DrawCard(true) end
 
@@ -1697,6 +1693,71 @@ end
 -- =========================================================================
 local MULLIGAN_HAND_SIZE = 7
 
+-- =========================================================================
+-- FAIR OPENING HAND
+-- Every opening hand (and a mulligan's) holds 2-4 Prayers (Lands), up to 5 for a deck that is
+-- more than half Prayers: the deck is shuffled again until its top `handSize` cards fit, and
+-- after FAIR_TRIES the closest shuffle is kept. A deck with fewer than FAIR_MIN Prayers just
+-- shuffles. Shuffles use E:Rand, so a seeded solo game still deals the same hand after a
+-- /reload. Only our own deck: the opponent's view is its size.
+-- =========================================================================
+local FAIR_TRIES = 40
+local FAIR_MIN = 2
+
+local function IsPrayer(id)
+    local c = TTS.Cards[id]
+    return c ~= nil and c.type == "Land"
+end
+
+function E:ShuffleDeck(deck)
+    for i = #deck, 2, -1 do
+        local j = self:Rand(i)
+        deck[i], deck[j] = deck[j], deck[i]
+    end
+end
+
+-- How far the top `n` cards of `deck` are from a fair hand (0: fair)
+local function Unfairness(deck, n, lo, hi)
+    local have = 0
+    for i = 1, math.min(n, #deck) do
+        if IsPrayer(deck[i]) then have = have + 1 end
+    end
+    if have < lo then return lo - have end
+    if have > hi then return have - hi end
+    return 0
+end
+
+function E:FairShuffle(deck, handSize)
+    handSize = handSize or MULLIGAN_HAND_SIZE
+    local prayers = 0
+    for _, id in ipairs(deck) do
+        if IsPrayer(id) then prayers = prayers + 1 end
+    end
+    self:ShuffleDeck(deck)
+    -- A deck with fewer Prayers than a fair hand wants: whatever comes, comes
+    if prayers < FAIR_MIN then return end
+    local others = #deck - prayers
+    local hi = (#deck > 0 and prayers / #deck > 0.5) and 5 or 4
+    local n = math.min(handSize, #deck)
+    -- (nor more Prayers than the hand's non-Prayer slots leave room for)
+    local lo = math.max(FAIR_MIN, n - others)
+    hi = math.max(lo, math.min(hi, prayers))
+    local bestScore = Unfairness(deck, n, lo, hi)
+    local tries, kept = 1, {}
+    while bestScore > 0 and tries < FAIR_TRIES do
+        for i, id in ipairs(deck) do kept[i] = id end
+        self:ShuffleDeck(deck)
+        tries = tries + 1
+        local score = Unfairness(deck, n, lo, hi)
+        if score < bestScore then
+            bestScore = score
+        else
+            -- (back to the closer shuffle seen so far)
+            for i, id in ipairs(kept) do deck[i] = id end
+        end
+    end
+end
+
 function E:CloseMulligan()
     self.mulliganOpen = nil
 end
@@ -1719,10 +1780,7 @@ function E:Mulligan()
     for i = #st.hand, 1, -1 do
         table.insert(st.deck, table.remove(st.hand, i))
     end
-    for i = #st.deck, 2, -1 do
-        local j = self:Rand(i)
-        st.deck[i], st.deck[j] = st.deck[j], st.deck[i]
-    end
+    self:FairShuffle(st.deck, MULLIGAN_HAND_SIZE)
     for _ = 1, math.min(MULLIGAN_HAND_SIZE, #st.deck) do
         table.insert(st.hand, table.remove(st.deck, 1))
     end

@@ -12,7 +12,7 @@ local L = TTS.L
 -- =========================================================================
 -- ENDLESS
 -- A run is one drafted 20-card deck fighting one opponent after another. The draft happens
--- once (12 picks of 1 from 5, then 8 basic Prayers); every win adds a card (or instead cuts
+-- once (16 picks of 1 from 5, 4 of them cut, then 8 basic Prayers); every win adds a card (or instead cuts
 -- one, two after a milestone, never below 20: CUTTING) and leads to the
 -- next, harder fight; the first loss (a deck-out or a concede too) ends the run. Every 8th
 -- fight is a dungeon milestone, which pays a Dungeons pack when a charge is banked.
@@ -30,8 +30,12 @@ local L = TTS.L
 --   runs                 runs started
 --   lastRun              { wins, packs, best } of the run that just ended (the "run over" screen)
 --   run = nil | {
---     seed, stage        "draft" | "prayers" | "ready" | "fight" | "reward"
+--     seed, stage        "draft" | "draftcut" | "prayers" | "ready" | "fight" | "reward"
 --     picks, offer       draft picks so far, the X.OFFER_SIZE card ids on offer
+--     offerTiers         each offer slot's rarity ("common" | "uncommon" | "rare")
+--     rareSlots          { [pick] = slot }: the run's rare picks after the first (RareSlots)
+--     rerolls            draft rerolls used; offerRerolls: rerolls of the current offer
+--     cut                picks set aside at the "draftcut" stage
 --     deck               card ids (run-only)
 --     fight              the next fight (wins + 1)
 --     curses, twists     lasting mutator ids, in the order added
@@ -46,7 +50,9 @@ local L = TTS.L
 local X = {}
 TTS.Endless = X
 
-X.DRAFT_PICKS = 12
+X.DRAFT_PICKS = 16
+X.DRAFT_CUTS = 4                    -- cut after the picks: 16 - 4 = 12 cards, + 8 Prayers = 20
+X.REROLLS = 2                       -- whole offers that can be swapped for new ones, per draft
 X.OFFER_SIZE = 5                    -- cards on offer at each draft pick and after each win
 X.PRAYERS = 8
 X.MAX_CHARGES = 7
@@ -54,9 +60,11 @@ X.MILESTONE_EVERY = 8
 X.RECENT = 5
 X.MAX_TWISTS = 4
 X.PACK = "dungeon"
-X.RARE_PICKS = { [4] = true, [8] = true, [12] = true }
+X.OPENING_RARES = 2                 -- pick 1 offers this many rares
+X.RARE_WINDOWS = { { 3, 6 }, { 8, 11 }, { 13, 16 } }   -- one rare pick somewhere in each
 X.COMMON_CHANCE = 0.7               -- otherwise Uncommon
-X.COLOR_MATCH_FROM = 5              -- from this pick, an offer always holds a card of the deck's colours
+-- From these picks, this many cards of each offer are in the deck's main colours (its top two)
+X.COLOR_STEPS = { { from = 5, n = 2 }, { from = 11, n = 3 } }
 X.MULTI_BOSS = { "SMO", "BRS", "DMA", "STR" }   -- fight 24's dungeons
 
 X.COLORS = { "W", "U", "B", "R", "G" }
@@ -66,6 +74,24 @@ local function Now() return (GetServerTime and GetServerTime()) or time() end
 local function Today() return date("%Y-%m-%d", Now()) end
 
 local function Hash(s) return TTS.StableHash(s) end
+
+-- A generator for one part of the run (key: "draft:3", "fight:7"...). The first outputs are
+-- thrown away: the Lehmer generator's first draw barely moves for nearby seeds, so two runs
+-- could otherwise open on the same card.
+local function RunRng(run, key)
+    local rng = TTS.NewRng(Hash(run.seed .. ":" .. key))
+    for _ = 1, 4 do rng() end
+    return rng
+end
+
+-- A new run's seed: the clock and two random halves (math.random over a huge range isn't to
+-- be trusted in the client)
+local function NewSeed()
+    local t = (GetServerTime and GetServerTime()) or time()
+    local g = GetTime and math.floor((GetTime() % 1000) * 1000) or 0
+    local h = Hash(string.format("%d:%d:%d:%d", t, g, math.random(0, 65535), math.random(0, 65535)))
+    return (h % 2147483646) + 1
+end
 
 -- Days from one "YYYY-MM-DD" to another (0 if either is unreadable)
 local function DaysBetween(a, b)
@@ -183,6 +209,30 @@ local function SharesColor(id, colors)
     return col ~= nil and colors[col] == true
 end
 
+-- The deck's main colours: the (up to) two colours most picked, as { W = true, ... }. A tie
+-- for second keeps both, so a pivot stays open.
+local function MainColors(list)
+    local counts = {}
+    for _, id in ipairs(list or {}) do
+        local col = ColorOf(id)
+        if col then counts[col] = (counts[col] or 0) + 1 end
+    end
+    local order = {}
+    for _, col in ipairs(X.COLORS) do
+        if counts[col] then order[#order + 1] = col end
+    end
+    table.sort(order, function(a, b)
+        if counts[a] ~= counts[b] then return counts[a] > counts[b] end
+        return a < b
+    end)
+    local set = {}
+    for i, col in ipairs(order) do
+        if i <= 2 or counts[col] == counts[order[2]] then set[col] = true end
+    end
+    return set
+end
+X.MainColors = MainColors
+
 -- A card of `pool` not in `taken` and passing ok, picked with rng (nil when none is left)
 local function DrawFrom(pool, taken, rng, ok)
     local left = {}
@@ -219,7 +269,7 @@ function X:StartRun()
     s.runs = s.runs + 1
     s.lastRun = nil
     s.run = {
-        seed = math.random(1, 2147483646), stage = "draft",
+        seed = NewSeed(), stage = "draft", rerolls = 0, cut = {},
         picks = {}, deck = {}, fight = 1, curses = {}, twists = {}, recent = {}, packs = 0,
     }
     self:MakeOffer()
@@ -240,32 +290,124 @@ function X:EndRun()
 end
 
 -- =========================================================================
--- DRAFT: 12 picks of 1 from 5, then 8 basic Prayers
+-- DRAFT: 16 picks of 1 from 5, then cut 4 of them, then 8 basic Prayers
+--   Rares: pick 1 offers X.OPENING_RARES, then one pick in each of X.RARE_WINDOWS (the pick
+--   and the slot are random per run, so they can't be seen coming)
+--   Colours: from X.COLOR_STEPS' picks, that many cards of each offer share the deck's main
+--   colours (its top two), so the deck can still turn until late
+--   Rerolls: X.REROLLS times a draft, the whole offer can be swapped for a new one
+--   run.rareSlots = { [pick] = slot }, run.rerolls = rerolls used, run.cut = cards set aside
+--   at the "draftcut" stage (restorable until confirmed)
 -- =========================================================================
+local function RareSlots(run)
+    if run.rareSlots then return run.rareSlots end
+    local rng = RunRng(run, "rares")
+    local slots = {}
+    for _, w in ipairs(X.RARE_WINDOWS) do
+        slots[w[1] + rng(w[2] - w[1] + 1) - 1] = rng(X.OFFER_SIZE)
+    end
+    run.rareSlots = slots
+    return slots
+end
+
+-- Whether pick k offers a rare (the opening pick's rares count too)
+function X:IsRarePick(k)
+    local run = self:Run()
+    if not run then return false end
+    return k == 1 or RareSlots(run)[k] ~= nil
+end
+
+-- Whether slot `slot` of the current offer is a rare
+function X:IsRareSlot(slot)
+    local run = self:Run()
+    return run ~= nil and run.offerTiers ~= nil and run.offerTiers[slot] == "rare"
+end
+
+-- How many cards of pick k's offer must share the deck's main colours
+local function ColorQuota(k)
+    local n = 0
+    for _, step in ipairs(X.COLOR_STEPS) do
+        if k >= step.from then n = step.n end
+    end
+    return n
+end
+
+-- Swaps off-colour cards (never a rare) for cards of the same rarity in `colors` until
+-- `want` of the offer share them
+local function SteerColors(offer, tiers, colors, want, rng)
+    if want <= 0 or next(colors) == nil then return end
+    local have = 0
+    for _, id in ipairs(offer) do
+        if SharesColor(id, colors) then have = have + 1 end
+    end
+    local pp = Pools()
+    for slot = #offer, 1, -1 do
+        if have >= want then return end
+        local id = offer[slot]
+        if tiers[slot] ~= "rare" and not SharesColor(id, colors) then
+            local taken = {}
+            for i, other in ipairs(offer) do if i ~= slot then taken[other] = true end end
+            local ok = function(c) return SharesColor(c, colors) end
+            local new = DrawFrom(pp[tiers[slot]], taken, rng, ok) or DrawFrom(pp.common, taken, rng, ok)
+            if new then
+                offer[slot] = new
+                have = have + 1
+            end
+        end
+    end
+end
+
 function X:MakeOffer()
     local run = self:Run()
     if not run then return end
     local k = #run.picks + 1
-    local rng = TTS.NewRng(Hash(run.seed .. ":draft:" .. k))
+    local key = "draft:" .. k
+    if (run.offerRerolls or 0) > 0 then key = key .. ":r" .. run.offerRerolls end
+    local rng = RunRng(run, key)
     local pp = Pools()
-    local offer, taken = {}, {}
+    local rareSlot = RareSlots(run)[k]
+    local offer, taken, tiers = {}, {}, {}
     for slot = 1, X.OFFER_SIZE do
-        local pool
-        if slot == 1 and self.RARE_PICKS[k] then
-            pool = pp.rare
+        local tier
+        if (k == 1 and slot <= self.OPENING_RARES) or slot == rareSlot then
+            tier = "rare"
         elseif rng() < self.COMMON_CHANCE then
-            pool = pp.common
+            tier = "common"
         else
-            pool = pp.uncommon
+            tier = "uncommon"
         end
-        local id = DrawFrom(pool, taken, rng) or DrawFrom(pp.common, taken, rng)
+        local id = DrawFrom(pp[tier], taken, rng)
+        if not id then
+            tier = "common"
+            id = DrawFrom(pp.common, taken, rng)
+        end
         if id then
             offer[#offer + 1] = id
+            tiers[#offer] = tier
             taken[id] = true
         end
     end
-    if k >= self.COLOR_MATCH_FROM then EnsureColor(offer, ColorsOf(run.picks), #offer, rng) end
+    SteerColors(offer, tiers, MainColors(run.picks), ColorQuota(k), rng)
     run.offer = offer
+    run.offerTiers = tiers
+end
+
+-- Rerolls left in this draft
+function X:RerollsLeft()
+    local run = self:Run()
+    if not (run and run.stage == "draft") then return 0 end
+    return math.max(0, self.REROLLS - (run.rerolls or 0))
+end
+
+-- Swaps the whole offer for a new one (a draft "mulligan")
+function X:Reroll()
+    local run = self:Run()
+    if not (run and run.stage == "draft" and run.offer and self:RerollsLeft() > 0) then return false end
+    run.rerolls = (run.rerolls or 0) + 1
+    run.offerRerolls = (run.offerRerolls or 0) + 1
+    self:MakeOffer()
+    Changed()
+    return true
 end
 
 function X:Pick(slot)
@@ -274,13 +416,63 @@ function X:Pick(slot)
     local id = run.offer[slot]
     table.insert(run.picks, id)
     table.insert(run.deck, id)
+    run.offerRerolls = nil
     if #run.picks >= self.DRAFT_PICKS then
-        run.offer = nil
-        run.stage = "prayers"
+        run.offer, run.offerTiers = nil, nil
+        run.cut = {}
+        run.stage = "draftcut"
     else
         self:MakeOffer()
     end
     Changed()
+end
+
+-- THE DRAFT'S CUT: X.DRAFT_CUTS picks set aside (run.cut), each restorable until confirmed
+local function RemoveOne(list, id)
+    for i = #list, 1, -1 do
+        if list[i] == id then
+            table.remove(list, i)
+            return true
+        end
+    end
+    return false
+end
+
+function X:DraftCutsLeft()
+    local run = self:Run()
+    if not (run and run.stage == "draftcut") then return 0 end
+    return self.DRAFT_CUTS - #(run.cut or {})
+end
+
+function X:DraftCut(id)
+    local run = self:Run()
+    if not (run and run.stage == "draftcut" and self:DraftCutsLeft() > 0) then return false end
+    if not RemoveOne(run.deck, id) then return false end
+    RemoveOne(run.picks, id)
+    run.cut = run.cut or {}
+    table.insert(run.cut, id)
+    Changed()
+    return true
+end
+
+-- Puts a set-aside card (slot in run.cut) back in the deck
+function X:DraftRestore(slot)
+    local run = self:Run()
+    if not (run and run.stage == "draftcut" and run.cut and run.cut[slot]) then return false end
+    local id = table.remove(run.cut, slot)
+    table.insert(run.deck, id)
+    table.insert(run.picks, id)
+    Changed()
+    return true
+end
+
+function X:ConfirmDraftCut()
+    local run = self:Run()
+    if not (run and run.stage == "draftcut" and self:DraftCutsLeft() == 0) then return false end
+    run.cut = nil
+    run.stage = "prayers"
+    Changed()
+    return true
 end
 
 -- counts = { W = n, ... } summing to X.PRAYERS
@@ -419,7 +611,7 @@ function X:PlanFight()
     if not run then return nil end
     if run.plan and run.plan.fight == run.fight then return run.plan end
     local f = run.fight
-    local rng = TTS.NewRng(Hash(run.seed .. ":fight:" .. f))
+    local rng = RunRng(run, "fight:" .. f)
     local milestone = self:IsMilestone(f)
     local plan = { fight = f, milestone = milestone, newCurse = nil, newTwist = nil }
 
@@ -559,7 +751,7 @@ end
 -- X.OFFER_SIZE cards from the beaten encounter, at least one sharing a colour with the run's deck
 function X:MakeReward(src, f)
     local run = self:Run()
-    local rng = TTS.NewRng(Hash(run.seed .. ":reward:" .. f))
+    local rng = RunRng(run, "reward:" .. f)
     local pool = EncounterCards(src)
     local offer, taken = {}, {}
     for _ = 1, X.OFFER_SIZE do

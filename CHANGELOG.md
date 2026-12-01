@@ -1,3 +1,15 @@
+## 1.4.3
+*   eternity draft: pick 16 cards, then cut the 4 you want least, so there's room for picks that might not work out. Click cards in your deck to set them aside and click them again to put them back, then Confirm
+*   eternity draft: from pick 5, two cards of every offer are in your two main colours (three from pick 11), so you can still change course partway through
+*   eternity draft: twice a draft, Reroll swaps all 5 cards on offer for new ones
+*   eternity draft: your first offer holds two rares, and three more picks hold one, at a random pick and in a random slot. Before, the rare was always the same card for some players
+
+## 1.4.2
+*   eternity draft: hover a card on offer, or a line in your deck, to see its tooltip with its keywords and abilities
+
+## 1.4.1
+*   card pop-ups: your 4th copy of a card now says Mastered
+
 ## 1.4.0
 *   new: the Daily Challenge - everyone faces the same opponent each day, with extra life, one curse and one twist that change the game. Play it with your own deck as often as you like; your first win each day gives a Dungeons booster pack. The minimap button's tooltip shows whether today's reward is still to be won
 *   new: the Eternity Draft - draft a 20-card deck (12 picks from offers of 5, then 8 Prayers; you don't need to own the cards), then fight one opponent after another until you lose. After each win add a card from the opponent you beat, add a Prayer, or cut a card. Every 8th fight is a dungeon milestone that pays a booster pack. Your run is saved between sessions
@@ -545,4 +557,4 @@
 ## 0.9.3
 
 *   fIxed icons
-*   updated rules text
+*   updated rules text

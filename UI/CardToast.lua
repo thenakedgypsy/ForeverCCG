@@ -295,6 +295,9 @@ local function Paint(c)
     elseif (c.copies or 0) <= 1 then
         F.sub:SetText(L("toast.new"))
         F.sub:SetTextColor(0.2, 0.87, 0.2)
+    elseif c.copies >= 4 then
+        F.sub:SetText(L("toast.mastered"))
+        F.sub:SetTextColor(1, 0.5, 0)
     else
         F.sub:SetText(L("toast.copies", math.min(4, c.copies)))
         F.sub:SetTextColor(0.8, 0.8, 0.8)
