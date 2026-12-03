@@ -875,6 +875,21 @@ local function MyLFMFields()
     return (queued and "1" or "0") .. ":" .. MyScore() .. ":" .. MyPvP()
 end
 
+-- Our name with our version after it ("Firstname Surname-1.4.4"), ending lobby hellos and
+-- LFM_HERE, for the update notice (UpdateNotice.lua). Every build's NormalizeName drops a
+-- name's "-..." as a realm tag, so builds from before this read just the name.
+local function NameField()
+    return MyName() .. "-" .. TTS.VERSION
+end
+
+-- who: the name the game gives for the sender (nil or secret: the one in the message)
+local function NoteVersion(nameField, who)
+    local version = nameField:match("%-([%d%.]+)$")
+    if not version or not TTS.UpdateNotice then return end
+    if IsSecret(who) or type(who) ~= "string" or who == "" then who = nameField end
+    TTS.UpdateNotice:Heard(NormalizeName(who), version)
+end
+
 -- Asks who is waiting (queued players answer with LFM_QUEUED), and says we're online:
 --   LFM_QUERY:<queued 0/1>:<score>:<pvp>:<name>   (1.0.4 and earlier send a bare LFM_QUERY)
 function TTS.Net:SendQuery()
@@ -1004,7 +1019,7 @@ end
 -- the waiting room (and become contacts, which spreads them to other backend realms). The
 -- channel's players are found by its hellos instead (CHANNEL LINES).
 --   LFM_CENSUS:<score>:<pvp>:<name>             asked while our waiting room is open and we're not queued
---   LFM_HERE:<queued 0/1>:<score>:<pvp>:<name>  every client's answer, broadcast so all askers benefit
+--   LFM_HERE:<queued 0/1>:<score>:<pvp>:<name>-<version>  every client's answer, broadcast so all askers benefit
 -- (<pvp> = <rating>:<wins>:<losses>, PvPRecord.lua)
 -- One census per CENSUS_EVERY across the whole guild (anyone's counts), and each client
 -- answers at most once per CENSUS_REPLY_COOLDOWN after a random delay, so a big guild
@@ -1063,13 +1078,15 @@ local function OnCensus(msg, sender)
     if (E and E.inMatch) or time() - lastCensusReply < CENSUS_REPLY_COOLDOWN then return end
     lastCensusReply = time()
     TTS:SafeAfter(math.random() * CENSUS_REPLY_JITTER, function()
-        TTS.Net:BroadcastLFM("LFM_HERE:" .. MyLFMFields() .. ":" .. MyName())
+        TTS.Net:BroadcastLFM("LFM_HERE:" .. MyLFMFields() .. ":" .. NameField())
     end)
 end
 
 local function OnHere(msg, sender)
     local queued, score, r, w, l, name = msg:match("^LFM_HERE:(%d):(%d+):(%d+):(%d+):(%d+):(.+)$")
-    if name then NotePresence(name, queued == "1", tonumber(score), TTS.PvP.Parse(r, w, l), true) end
+    if not name then return end
+    NotePresence(name, queued == "1", tonumber(score), TTS.PvP.Parse(r, w, l), true)
+    NoteVersion(name, sender)
 end
 
 -- =========================================================================
@@ -1077,7 +1094,7 @@ end
 -- Forever refuses addon messages in custom channels, and an addon may only type into one
 -- during a click or key press (a timer can't). So the channel carries just these typed
 -- lines, each sent from a click, and hidden from chat by a filter:
---   FCCG1:H:<queued 0/1>:<score>:<pvp>:<name>   hello: opening the waiting room, Refresh, Join
+--   FCCG1:H:<queued 0/1>:<score>:<pvp>:<name>-<version>   hello: opening the waiting room, Refresh, Join
 --   FCCG1:L:<name>                               Leave
 -- Everyone who hears a hello whispers back an LFM_HERE (queued or not), so whoever says hello
 -- sees who is online and who is waiting. After that, whispers keep them listed: a queued
@@ -1108,7 +1125,7 @@ end
 function TTS.Net:SayHello()
     local E = TTS.Engine
     if E and E.inMatch then return end
-    SayInChannel("H:" .. MyLFMFields() .. ":" .. MyName())
+    SayInChannel("H:" .. MyLFMFields() .. ":" .. NameField())
 end
 
 function TTS.Net:SayLeave()
@@ -1120,14 +1137,16 @@ function TTS.Net:SayInQueue(body)
     return SayInChannel(body, QUEUE_CHANNEL, QUEUE_LINE_TAG)
 end
 
-local function OnChannelLine(text)
+local function OnChannelLine(text, author)
     local body = text:sub(#LINE_TAG + 1)
     local kind = body:sub(1, 2)
     if kind == "H:" then
         local queued, score, r, w, l, name = body:match("^H:(%d):(%d+):(%d+):(%d+):(%d+):(.+)$")
         if not name then return end
+        local nameField = name
         name = NormalizeName(name)
         if name == "" or SameName(name, MyName()) then return end
+        NoteVersion(nameField, author)
         NotePresence(name, queued == "1", tonumber(score), TTS.PvP.Parse(r, w, l), true)
         -- Someone opened the waiting room: if we're in a game, it goes on their list
         if TTS.Spectate then TTS.Spectate:OnHello(name) end
@@ -1137,7 +1156,7 @@ local function OnChannelLine(text)
         if time() - (helloReplies[key] or 0) < HELLO_REPLY_COOLDOWN then return end
         helloReplies[key] = time()
         TTS:SafeAfter(math.random() * HELLO_REPLY_JITTER, function()
-            SendDirect("LFM_HERE:" .. MyLFMFields() .. ":" .. MyName(), "WHISPER", name, "mid")
+            SendDirect("LFM_HERE:" .. MyLFMFields() .. ":" .. NameField(), "WHISPER", name, "mid")
         end)
     elseif kind == "L:" then
         local name = NormalizeName(body:match("^L:(.+)$") or "")
@@ -1171,7 +1190,7 @@ local lineFrame = CreateFrame("Frame")
 lineFrame:RegisterEvent("CHAT_MSG_CHANNEL")
 -- text, playerName, languageName, channelName, playerName2, specialFlags, zoneChannelID,
 -- channelIndex, channelBaseName
-lineFrame:SetScript("OnEvent", function(_, _, text, _, _, channelName, _, _, _, _, baseName)
+lineFrame:SetScript("OnEvent", function(_, _, text, author, _, channelName, _, _, _, _, baseName)
     if IsSecret(text) or type(text) ~= "string" then return end
     if text:sub(1, #QUEUE_LINE_TAG) == QUEUE_LINE_TAG then
         if IsNamedChannel(QUEUE_CHANNEL, baseName, channelName) and TTS.Queue then
@@ -1181,7 +1200,7 @@ lineFrame:SetScript("OnEvent", function(_, _, text, _, _, channelName, _, _, _, 
     end
     if text:sub(1, #LINE_TAG) ~= LINE_TAG then return end
     if not IsOurChannel(baseName, channelName) then return end
-    OnChannelLine(text)
+    OnChannelLine(text, author)
 end)
 
 -- Slow background rounds from login on. The waiting room pings faster while it is open,

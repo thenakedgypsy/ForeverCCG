@@ -1,3 +1,12 @@
+## 1.4.6
+*   new: share your decks. Share Deck in the Deckbuilder shows your deck, to link in chat or copy as a code you can post anywhere (or Shift-click a deck's tab while typing). Click someone's [Deck] link, or paste a code with Import Deck, to see its cards and mana curve, with the ones you're missing in red, and save it to a deck slot with the cards you own
+
+## 1.4.5
+*   new: the addon now tells you when a newer version is out. It hears about it from other players through the Lobby's channel, then says so in chat, once a session. The version number in the main window turns green too: click it for the download link
+
+## 1.4.4
+*   daily challenge: a better mix from 5 December. Dungeons now turn up about one day in three, instead of months of zones and then months of dungeons, and the twist is never the same two days running
+
 ## 1.4.3
 *   eternity draft: pick 16 cards, then cut the 4 you want least, so there's room for picks that might not work out. Click cards in your deck to set them aside and click them again to put them back, then Confirm
 *   eternity draft: from pick 5, two cards of every offer are in your two main colours (three from pick 11), so you can still change course partway through

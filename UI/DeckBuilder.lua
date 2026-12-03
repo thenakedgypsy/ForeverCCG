@@ -1981,6 +1981,7 @@ for i = 1, TTS.MAX_DECK_SLOTS do
             TTS.Dialog:Popup("TTS_RENAME_DECK")
             return
         end
+        if TTS:TryLinkDeck(i) then return end   -- (UI\DeckViewer.lua)
         if TTS_ActiveDeckIndex == i then return end
         TTS_ActiveDeckIndex = i
         CardTooltip_OnLeave()
@@ -2393,6 +2394,9 @@ local function BreaksLastPlayableDeck(deck, newCount)
     DEFAULT_CHAT_FRAME:AddMessage(L("db.lastPlayableDeck"))
     return true
 end
+
+-- For the deck viewer (UI\DeckViewer.lua), which saves decks by the same rules
+D.GetTypeGroup, D.CheckAdd, D.BreaksLastPlayableDeck = GetTypeGroup, CheckAdd, BreaksLastPlayableDeck
 
 function D:AddCardToDeck(cardId)
     local card = TTS.Cards and TTS.Cards[cardId]
