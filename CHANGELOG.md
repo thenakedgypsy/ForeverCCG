@@ -1,3 +1,11 @@
+## 1.5.0
+*   new: Onyxia's Lair booster packs can be opened. Onyxia drops one each time you defeat her. The last two cards are Dragonkin from anywhere in the world, and the very last can be Onyxia herself
+*   new: Onyxia - the strongest denizen in the game, at 8 mana. She comes only from her own packs, very rarely, and you can own just one. Her chance grows with every pack without her, and the pack window shows it. Once you have her, the next one you find is her foil
+*   new: the campaign's first raid, Onyxia's Lair - a fight in three phases, with whelps, Deep Breath and Onyxia herself. Win Dustwallow Marsh and Blackrock Depths to open it. It rewards Marshal Reginald Windsor, and doesn't count towards the campaign prizes
+*   new: Onyxian Warder, a card dropped by Onyxia's guards
+*   booster packs: every pack from a final dungeon boss, the daily bonus included, now has a 5% chance of being a raid pack instead
+*   daily challenge: a better mix from 5 December. Dungeons now turn up about one day in three, instead of months of zones and then months of dungeons, and the twist is never the same two days running
+
 ## 1.4.3
 *   eternity draft: pick 16 cards, then cut the 4 you want least, so there's room for picks that might not work out. Click cards in your deck to set them aside and click them again to put them back, then Confirm
 *   eternity draft: from pick 5, two cards of every offer are in your two main colours (three from pick 11), so you can still change course partway through

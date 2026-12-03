@@ -64,12 +64,43 @@ local function Copy(list)
     return out
 end
 
+-- Neighbouring dates hash to neighbouring numbers, and the generator's first draws barely move
+-- between those: until 1.5 that gave months of zones only and the same twists over and over.
+-- Hashing the digits of a later draw, a few times over, leaves nearby dates nothing in common.
+local function ScrambledRng(key)
+    local h = TTS.StableHash(key)
+    for _ = 1, 4 do
+        local rng = TTS.NewRng(h)
+        rng()
+        h = TTS.StableHash(string.format("%.0f", rng("state")))
+    end
+    return TTS.NewRng(h)
+end
+
+-- The first UTC day (days since 1970) picked the new way: 2026-12-05. Days before it keep the
+-- old picks, so updating doesn't change a challenge partway through its day.
+D.SCRAMBLED_FROM = 20792
+local TWIST_BEFORE = 1   -- the day before's twist, from the old picks (Sudden Death)
+
+-- The day's twist, never the day before's: each day steps 1 to (twists - 1) places round the
+-- list. Counted from the first day, so every player gets the same one.
+local function TwistIndex(dayNumber)
+    local n = #TTS.MUTATOR_TWISTS
+    local index = TWIST_BEFORE
+    for d = D.SCRAMBLED_FROM, dayNumber do
+        index = (index - 1 + ScrambledRng("daily:twist:" .. d)(n - 1)) % n + 1
+    end
+    return index
+end
+
 local cache   -- { day = "<seed day>", enc = encounter }
 
 function D:GetEncounter()
     local day = self:SeedDay()
     if cache and cache.day == day then return cache.enc end
-    local rng = TTS.NewRng(TTS.StableHash("daily:" .. day))
+    local dayNumber = math.floor(Now() / 86400)
+    local scrambled = dayNumber >= self.SCRAMBLED_FROM
+    local rng = scrambled and ScrambledRng("daily:" .. day) or TTS.NewRng(TTS.StableHash("daily:" .. day))
 
     -- Every zone and dungeon, locked ones included: the Daily is open to all
     local zones, dungeons = TTS:GetSoloEncounters("zone"), TTS:GetSoloEncounters("dungeon")
@@ -86,7 +117,7 @@ function D:GetEncounter()
         if isDungeon or not (rule and rule.milestoneOnly) then table.insert(curses, id) end
     end
     local curse = curses[rng(#curses)]
-    local twist = TTS.MUTATOR_TWISTS[rng(#TTS.MUTATOR_TWISTS)]
+    local twist = TTS.MUTATOR_TWISTS[scrambled and TwistIndex(dayNumber) or rng(#TTS.MUTATOR_TWISTS)]
 
     local rules = Copy(src.rules)
     table.insert(rules, curse)

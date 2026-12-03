@@ -238,6 +238,7 @@ local BOSS_CARD_INSTANCES = {
     BOSS33 = "Krol'dok Stronghold",
     BOSS34 = "Blackmaw Hold",
     BOSS35 = "Shaper's Terrace",
+    BOSS36 = "Onyxia's Lair",   -- (a raid)
 }
 
 -- Other names the client may report for the same instance (normalized form)
@@ -270,6 +271,7 @@ local INSTANCE_IDS = {
     ["scarlet monastery"] = 189, ["razorfen downs"] = 129, ["uldaman"] = 70, ["zul farrak"] = 209,
     ["maraudon"] = 349, ["sunken temple"] = 109, ["blackrock depths"] = 230, ["blackrock spire"] = 229,
     ["dire maul"] = 429, ["scholomance"] = 289, ["stratholme"] = 329,
+    ["onyxia s lair"] = 249,
 }
 local INSTANCE_KEY_BY_ID = {}
 for key, id in pairs(INSTANCE_IDS) do INSTANCE_KEY_BY_ID[id] = key end
@@ -284,7 +286,9 @@ function TTS.BossTracker:IsDungeonZone(zone)
 end
 
 -- Chances (in %) for copies 1-4 of a card: its own (card.dropChance), or by kind of creature
+local NO_DROP = { 0, 0, 0, 0 }
 local function DropChances(card)
+    if card.packOnly then return NO_DROP end   -- (Onyxia: only from her booster packs)
     if card.dropChance then return card.dropChance end
     if card.isNamed or (card.zone and DUNGEON_KEYS[InstanceKey(card.zone)]) then return RARE_COPY_DROP_CHANCE end
     return COPY_DROP_CHANCE
@@ -315,7 +319,7 @@ function TTS.BossTracker:InstanceHasLockedCards(instanceName, instanceId)
     for cardId, card in pairs(TTS.Cards or {}) do
         local cardInstance = card.zone or BOSS_CARD_INSTANCES[cardId]
         if card.isBoss and cardInstance and InstanceKey(cardInstance) == key then
-            if SanitizeKillCount(TTS_KilledBosses and TTS_KilledBosses[cardId]) < 4 then
+            if SanitizeKillCount(TTS_KilledBosses and TTS_KilledBosses[cardId]) < TTS:CardMaxCopies(card) then
                 return true
             end
         end

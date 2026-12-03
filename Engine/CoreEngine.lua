@@ -299,7 +299,7 @@ function E:EndMatch(outcome, reason)
     if outcome and opponentName ~= "" then
         if headline then
             -- A won solo dungeon is announced with an emote when the popup is accepted
-            local dungeon = outcome == "won" and self.isSolo and self.encounter and self.encounter.kind == "dungeon"
+            local dungeon = outcome == "won" and self.isSolo and TTS:IsInstanceEncounter(self.encounter)
                 and TTS:EncounterName(self.encounter) or nil
             local isSolo = self.isSolo
             -- An NPC duel is announced with an emote either way (named after the NPC)

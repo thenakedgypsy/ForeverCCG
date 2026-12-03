@@ -18,14 +18,17 @@ local L = TTS.L
 -- card(s) under one or two boss rules; winning grants the dungeon's reward card.
 --
 -- Encounter fields:
---   kind        "zone" | "dungeon" | "practice"
+--   kind        "zone" | "dungeon" | "raid" | "practice"
+--               A raid works like a dungeon (TTS:IsInstanceEncounter), but never counts towards
+--               the campaign prizes and is never a Daily or Eternity Draft opponent.
 --   name        shown in the select window
 --   opponent    display name used for E.opponent (dungeons: the first boss)
 --   zone        the deck is built from creatures carrying this zone tag
 --   life        AI starting life
 --   ai          AI profile: dummy | basic | tactical | expert (see AI.lua)
 --   reward      card id granted for a win (1 copy per win, up to 4)
---   requires    nil (open) | { cleared = { ids } } (any one cleared) | { killed = "BOSSxx" }
+--   requires    nil (open) | { cleared = { ids } } (any one cleared; all = true: every one)
+--               | { killed = "BOSSxx" }
 --               Zones need a connected zone cleared (TTS.SoloConnections); a dungeon needs
 --               the zone it sits in cleared.
 --   map         { continent, x, y } button position on the select map (UI\SoloMapData.lua)
@@ -120,6 +123,8 @@ TTS.SoloDungeonZone = {
     BRD = "SEA", BRS = "BUR", DMA = "FER", SCH = "WPL", STR = "EPL",
     -- WoW Forever dungeons
     HOT = "DUN", ROL = "TIR", EXC = "WET", DAL = "ALT", TDC = "STV", KRD = "RIV", ALZ = "DUS", BMH = "AZS", SHT = "UNG",
+    -- Raids
+    ONY = "DUS",
 }
 
 local neighbours = {}
@@ -188,6 +193,36 @@ for i, d in ipairs(DUNGEONS) do
         requires = { cleared = { TTS.SoloDungeonZone[d[1]] } },
         background = { loadscreen = d[8], wide = WIDE_LOADSCREENS[d[1]], map = d[9], tint = { 0.6, 0.55, 0.5 } },
     }
+end
+
+-- RAIDS
+-- Onyxia's Lair. Her attunement: Dustwallow Marsh, where the lair is, and Blackrock Depths,
+-- where Marshal Windsor (the reward) is held prisoner. The opponent's life is hers, and the fight
+-- changes as it falls (the ONYXIA_* rules below). Her card isn't in the deck: she lands in
+-- the third phase. Winning never gives her card or a pack, which only come from the real thing.
+ENC.ONY = {
+    id = "ONY", kind = "raid", order = 1,
+    name = "Onyxia's Lair", zone = "Onyxia's Lair", opponent = "Onyxia",
+    life = 40, ai = "expert", rules = { "ONYXIA_GROUND", "ONYXIA_FLIGHT", "ONYXIA_LANDING" }, bosses = { "BOSS36" },
+    reward = "ONY02",
+    requires = { cleared = { "DUS", "BRD" }, all = true },
+    -- (the loading screen by file data ID: LoadingScreens row 61, the lair's own)
+    background = { loadscreen = 131863, map = "Dustwallow", tint = { 0.6, 0.5, 0.5 } },
+    deck = {
+        "ONY01", "ONY01", "ONY01", "ONY01",   -- Onyxian Warder
+        "BUR04", "BUR04", "BUR04", "BUR04",   -- Black Broodling
+        "BAD06", "BAD06", "BAD06", "BAD06",   -- Scalding Whelp
+        "BRS08", "BRS08", "BRS08", "BRS08",   -- Rage Talon Dragonspawn
+        "BOSS19",                             -- Overlord Wyrmthalak
+        "PRI10", "MAG01", "MAG01", "MAG03", "WLK01", "WLK01",
+        "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01",
+        "B01", "B01", "B01", "B01", "B01", "B01",
+    },
+}
+
+-- A dungeon or a raid: bosses, boss rules, an entry dialog and an hour's wait
+function TTS:IsInstanceEncounter(enc)
+    return enc ~= nil and (enc.kind == "dungeon" or enc.kind == "raid")
 end
 
 -- The tutorial (UI\Tutorial.lua): a short scripted game. Both decks are drawn in this
@@ -301,7 +336,7 @@ function TTS:SoloStartBlocker(enc)
     local unlocked, reason = TTS:IsEncounterUnlocked(enc)
     if not unlocked then return reason end
     local wait = TTS:EncounterCooldownLeft(enc)
-    if wait > 0 then return L("solo.cooldown", math.ceil(wait / 60)) end
+    if wait > 0 then return L(enc.kind == "raid" and "solo.raidCooldown" or "solo.cooldown", math.ceil(wait / 60)) end
     return nil
 end
 
@@ -555,6 +590,7 @@ local MAX_SETTLEMENT_COPIES = 4   -- (as other cards; only one Settlement can be
 -- The most copies of a card a player can own, and so have in a deck
 function TTS:CardMaxCopies(card)
     if card and card.isBeta then return 1 end
+    if card and card.maxCopies then return card.maxCopies end
     if card and card.type == "Settlement" then return MAX_SETTLEMENT_COPIES end
     return MAX_REWARD_COPIES
 end
@@ -567,14 +603,14 @@ local function Progress()
     return TTS_SoloProgress
 end
 
--- A dungeon can be attempted again an hour after its last game, won or lost (zones have
+-- A dungeon or raid can be attempted again an hour after its last game, won or lost (zones have
 -- no wait). The wait is set as a game starts too, so leaving one with a /reload still counts.
 -- Server time, so changing the computer's clock doesn't bring it forward.
 local DUNGEON_COOLDOWN = 3600
 local function Now() return (GetServerTime and GetServerTime()) or time() end
 
 -- NPC duels wait the same hour
-local function HasCooldown(enc) return enc and (enc.kind == "dungeon" or enc.kind == "duel") end
+local function HasCooldown(enc) return TTS:IsInstanceEncounter(enc) or (enc ~= nil and enc.kind == "duel") end
 
 function TTS:RecordEncounterAttempt(enc)
     if not HasCooldown(enc) then return end
@@ -856,8 +892,13 @@ function TTS:IsEncounterUnlocked(enc)
     if req.cleared then
         local names = {}
         for _, id in ipairs(req.cleared) do
-            if self:GetEncounterWins(id) > 0 then return true end
-            table.insert(names, ENC[id] and TTS:EncounterName(ENC[id]) or id)
+            local won = self:GetEncounterWins(id) > 0
+            if won and not req.all then return true end
+            if not won then table.insert(names, ENC[id] and TTS:EncounterName(ENC[id]) or id) end
+        end
+        if req.all then
+            if #names == 0 then return true end
+            return false, L("solo.clearFirst", table.concat(names, ", "))
         end
         return false, L("solo.clearFirst", table.concat(names, L("solo.or")))
     end
@@ -1083,6 +1124,89 @@ TTS.EncounterRules = {
             BringInBoss(self, nextId, "solo.bossEnters")
         end,
     },
+}
+
+-- =========================================================================
+-- ONYXIA (the ONY raid): three phases, set by the opponent's life. The phase (1-3) is kept in
+-- self.bossIndex, which an undo and a /reload already save. It moves on at the start of her
+-- turn, one phase at a time and never back, whatever healing she gets. One rule per phase,
+-- so each shows as a line of its own; the first runs the changes.
+-- =========================================================================
+local ONYXIA = "BOSS36"
+local ONYXIA_WHELP = "TOK19"
+local ONYXIA_PHASE_LIFE = { nil, 26, 13 }   -- the life at or under which phases 2 and 3 begin
+local DEEP_BREATH_EVERY, DEEP_BREATH_DAMAGE = 3, 3
+
+local function IsDenizen(perm)
+    local c = perm and TTS.Cards[perm.id]
+    return c ~= nil and c.type == "Creature"
+end
+
+TTS.EncounterRules.ONYXIA_GROUND = {
+    name = "Phase 1: The Broodmother",
+    text = "Onyxia's life is the opponent's. She starts with an Onyxian Warder on the battlefield.",
+    onStart = function(self, enc)
+        self.bossIndex = 1
+        if PullFromLibraryOrHand(self, "ONY01") then
+            self:PutCreatureOntoBattlefield("ONY01", true, { spawned = true })
+        end
+    end,
+    onAITurnStart = function(self, enc)
+        local nextPhase = (self.bossIndex or 1) + 1
+        local at = ONYXIA_PHASE_LIFE[nextPhase]
+        if not at or (self.remoteState.life or 0) > at then return end
+        self.bossIndex = nextPhase
+        if nextPhase == 2 then
+            self:Log("|cFFFF4444" .. L("onyxia.flight", BossName(ONYXIA)) .. "|r", "SYSTEM")
+        else
+            -- (not ready: there's a turn to answer her before she attacks)
+            self:Log("|cFFFF4444" .. L("onyxia.landing", BossName(ONYXIA)) .. "|r", "SYSTEM")
+            self:PutCreatureOntoBattlefield(ONYXIA, true, { spawned = true })
+            self:CheckStateBasedActions()
+        end
+    end,
+}
+
+TTS.EncounterRules.ONYXIA_FLIGHT = {
+    name = "Phase 2: Many Whelps",
+    text = "From 26 life, she takes flight: each of her turns an Onyxian Whelp joins her, and every 3rd turn her Deep Breath deals 3 damage to you and each denizen you control.",
+    onAITurnStart = function(self, enc)
+        if self.bossIndex ~= 2 then return end
+        self:PutCreatureOntoBattlefield(ONYXIA_WHELP, true, { spawned = true, source = ONYXIA })
+        local step = (self.remoteTurns or 0) % DEEP_BREATH_EVERY
+        if step == DEEP_BREATH_EVERY - 1 then
+            -- The turn before: a warning
+            self:Log("|cFFFF8040" .. L("onyxia.breathSoon", BossName(ONYXIA)) .. "|r", "SYSTEM")
+        elseif step == 0 then
+            self:Log("|cFFFF4444" .. L("onyxia.breath", DEEP_BREATH_DAMAGE) .. "|r", "SYSTEM")
+            for _, perm in ipairs(self.localState.field) do
+                if IsDenizen(perm) then self:DamageCreature(perm, DEEP_BREATH_DAMAGE, ONYXIA) end
+            end
+            self:CheckStateBasedActions()
+            if self.inMatch then self:DamagePlayer(false, DEEP_BREATH_DAMAGE, ONYXIA) end
+        end
+    end,
+}
+
+TTS.EncounterRules.ONYXIA_LANDING = {
+    name = "Phase 3: Bellowing Roar",
+    text = "From 13 life, Onyxia herself lands on the battlefield. At the start of every 2nd turn of yours, her roar Exhausts a random denizen you control. Destroying her wins the game.",
+    onPlayerTurnStart = function(self, enc)
+        if self.bossIndex ~= 3 or (self.turn or 0) % 2 ~= 0 then return end
+        local ready = {}
+        for _, perm in ipairs(self.localState.field) do
+            if IsDenizen(perm) and not perm.tapped then table.insert(ready, perm) end
+        end
+        if #ready == 0 then return end
+        local perm = ready[self:Rand(#ready)]
+        perm.tapped = true
+        self:Log("|cFFFF4444" .. L("onyxia.roar", BossName(perm.id)) .. "|r", "SYSTEM")
+    end,
+    onCreatureDeath = function(self, enc, perm, isRemote)
+        if isRemote and perm.id == ONYXIA and self.bossIndex == 3 then
+            self:WinMatch(L("solo.cleared", TTS:EncounterName(enc)))
+        end
+    end,
 }
 
 -- =========================================================================

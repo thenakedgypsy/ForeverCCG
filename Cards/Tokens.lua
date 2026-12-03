@@ -151,4 +151,11 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Protection. Other denizens you control get +0/+1."
     },
+    ["TOK19"] = {   -- Onyxia (Cards\Bosses.lua, and her raid encounter)
+        id = "TOK19", name = "Onyxian Whelp", cost = "", cmc = 0, color = "B", type = "Creature",
+        power = 1, toughness = 1, flying = true, isToken = true, displayId = 397,   -- black whelp model (classic npc 11262)
+        creatureType = "Dragonkin",
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
 })

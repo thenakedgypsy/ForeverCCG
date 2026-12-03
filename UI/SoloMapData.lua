@@ -54,6 +54,7 @@ TTS.SoloMapPositions = {
     ALZ = { "KAL", 0.5977, 0.6247 },  -- Alcaz Prison, Alcaz Island off Dustwallow Marsh
     BMH = { "KAL", 0.6060, 0.3498 },  -- Blackmaw Hold, Azshara
     SHT = { "KAL", 0.4976, 0.7711 },  -- Shaper's Terrace, northern Un'Goro Crater
+    ONY = { "KAL", 0.5657, 0.7155 },  -- Onyxia's Lair (a raid), Wyrmbog in southern Dustwallow Marsh: the client's Map table (corpse spot)
     HIL = { "EK", 0.4697, 0.3466 },
     HIN = { "EK", 0.5540, 0.3104 },
     HYJ = { "KAL", 0.5450, 0.3250 },  -- Mount Hyjal (Forever), between Felwood and Winterspring: foreverdb's Kalimdor flight-path pins

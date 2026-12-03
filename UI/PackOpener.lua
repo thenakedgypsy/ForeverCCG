@@ -162,7 +162,8 @@ local function ShowSlotLabel(s)
         if (entry.ownedBefore or owned) == 0 then
             s.sub:SetText("|cFF33DD33" .. L("packs.new") .. "|r")
         else
-            s.sub:SetText(L("packs.copies", math.min(owned, 4)))
+            local max = TTS:CardMaxCopies(entry.card)
+            s.sub:SetText(max == 4 and L("packs.copies", math.min(owned, 4)) or L("link.ownedOf", math.min(owned, max), max))
         end
     elseif entry.guaranteed then
         -- (face down: gold, so the label doesn't give the card's colour away)
@@ -436,8 +437,22 @@ Refresh = function()
     if t.raid then
         local raidName = Loc:Term("zone", t.raid)
         lines[#lines + 1] = L("packs.dropsFrom.raid", raidName)
+        if not t.disabled then
+            lines[#lines + 1] = L("packs.dropsFrom.dungeonRaid", P.RAID_PACK_CHANCE * 100 + 0.5)
+        end
         lines[#lines + 1] = ""
-        lines[#lines + 1] = L("packs.contents.raid", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS, raidName)
+        if t.guaranteedType then
+            lines[#lines + 1] = L("packs.contents.type", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS, Loc:Term("creatureType", t.guaranteedType))
+        else
+            lines[#lines + 1] = L("packs.contents.raid", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS, raidName)
+        end
+        -- The chase card: its chance in the next pack, which grows with every one without it
+        local chance, card, asFoil = P:ChaseChance(selected)
+        if chance then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "|cFFFF8040" .. L(asFoil and "packs.chaseFoil" or "packs.chase", TTS:CardName(card),
+                ("%.1f"):format(chance)) .. "|r"
+        end
     else
         lines[#lines + 1] = L("packs.dropsFrom.dungeon")
         lines[#lines + 1] = ""

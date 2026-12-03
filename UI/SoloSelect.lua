@@ -43,6 +43,7 @@ local WIN_W, WIN_H = MAP_W + 34, MAP_H + 128 + HEADER_EXTRA
 local ZONE_SIZE, DUNGEON_SIZE = 26, 24
 local ZONE_ICON    = "Interface\\Icons\\INV_Misc_Map_01"
 local DUNGEON_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
+local RAID_ICON    = "Interface\\Icons\\INV_Misc_Head_Dragon_Black"
 local CHECK_ICON   = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local GLOW_TEX     = "Interface\\Buttons\\UI-ActionButton-Border"
 
@@ -323,7 +324,7 @@ local function Layout(contId)
         if enc and p[1] == contId then
             local fixed = ZONE_PLACEMENT[id]
             local x, y = fixed and fixed[1] or p[2] * MAP_W, fixed and fixed[2] or p[3] * MAP_H
-            local isDungeon = enc.kind == "dungeon"
+            local isDungeon = TTS:IsInstanceEncounter(enc)
             table.insert(items, {
                 id = id, isDungeon = isDungeon, x = x, y = y, ax = x, ay = y,
                 size = isDungeon and DUNGEON_SIZE or ZONE_SIZE,
@@ -410,14 +411,18 @@ end
 -- =========================================================================
 -- ENCOUNTER BREAKDOWN (the button's tooltip)
 -- =========================================================================
+local function KindText(enc)
+    return L((enc.kind == "raid" and "solo.raid") or (enc.kind == "dungeon" and "solo.dungeon") or "solo.zoneGauntlet")
+end
+
 local function AddBreakdown(tip, enc)
     local state = EncounterState(enc)
     tip:AddLine(TTS:EncounterName(enc), 1, 0.82, 0)
-    tip:AddLine(enc.kind == "dungeon" and L("solo.dungeon") or L("solo.zoneGauntlet"), 0.7, 0.7, 0.7)
+    tip:AddLine(KindText(enc), 0.7, 0.7, 0.7)
     tip:AddLine(" ")
     tip:AddLine(L("solo.opponent", GOLD .. TTS:EncounterOpponent(enc) .. "|r"), 1, 1, 1)
     tip:AddLine(L("solo.lifeAi", GOLD .. (enc.life or 20) .. "|r", GOLD .. AI_LABEL[enc.ai] .. "|r"), 1, 1, 1)
-    if enc.kind == "dungeon" then
+    if TTS:IsInstanceEncounter(enc) then
         local names = {}
         for _, b in ipairs(enc.bosses or {}) do table.insert(names, TTS.Cards[b] and TTS:CardName(b) or b) end
         tip:AddLine(L("solo.bosses", table.concat(names, ", ")), 1, 1, 1, true)
@@ -610,9 +615,9 @@ local function ConfirmDungeon(enc)
     HideRewardPreview()
     entry.enc = enc
     entry.title:SetText(TTS:EncounterName(enc))
-    entry.kind:SetText(L("solo.dungeon"))
+    entry.kind:SetText(KindText(enc))
     entry.body:SetText(EntryText(enc))
-    entry.warning:SetText(L("solo.enterWarning"))
+    entry.warning:SetText(L(enc.kind == "raid" and "solo.raidWarning" or "solo.enterWarning"))
 
     local card = enc.reward and TTS.Cards[enc.reward]
     local cardH = 0
@@ -645,7 +650,7 @@ end
 local buttons = {}   -- [id] = button
 
 local function CreateEncounterButton(enc)
-    local isDungeon = enc.kind == "dungeon"
+    local isDungeon = TTS:IsInstanceEncounter(enc)
     local size = isDungeon and DUNGEON_SIZE or ZONE_SIZE
     local b = CreateFrame("Button", nil, buttonLayer)
     b:SetSize(size, size)
@@ -665,7 +670,7 @@ local function CreateEncounterButton(enc)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetPoint("TOPLEFT", 2, -2)
     b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-    b.icon:SetTexture(isDungeon and DUNGEON_ICON or ZONE_ICON)
+    b.icon:SetTexture((enc.kind == "raid" and RAID_ICON) or (isDungeon and DUNGEON_ICON) or ZONE_ICON)
     b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
     b.check = b:CreateTexture(nil, "OVERLAY")
@@ -702,7 +707,7 @@ local function CreateEncounterButton(enc)
             hint:SetText(RED .. TTS:EncounterName(self.enc) .. ": " .. blocker .. "|r")
             return
         end
-        if self.enc.kind == "dungeon" then
+        if TTS:IsInstanceEncounter(self.enc) then
             ConfirmDungeon(self.enc)
         else
             PickDeckFor(self.enc)

@@ -62,6 +62,11 @@ local function Collectible(card)
     return TTS:GetOwnedCopies(card) ~= nil
 end
 
+-- The most copies of a card (4, or fewer: card.maxCopies)
+local function MaxOf(card)
+    return math.min(MAX_COPIES, TTS:CardMaxCopies(card))
+end
+
 local function IsDungeon(zone)
     return TTS.BossTracker and TTS.BossTracker.IsDungeonZone and TTS.BossTracker:IsDungeonZone(zone) or false
 end
@@ -97,9 +102,10 @@ local function Places(tab)
                 byZone[zone] = p
             end
             table.insert(p.cards, card)
-            local owned = math.min(MAX_COPIES, TTS:GetOwnedCopies(card) or 0)
-            if owned < MAX_COPIES then p.remaining = p.remaining + 1 end
-            p.copiesLeft = p.copiesLeft + (MAX_COPIES - owned)
+            local max = MaxOf(card)
+            local owned = math.min(max, TTS:GetOwnedCopies(card) or 0)
+            if owned < max then p.remaining = p.remaining + 1 end
+            p.copiesLeft = p.copiesLeft + (max - owned)
             p.collected = p.collected + owned
         end
     end
@@ -125,9 +131,10 @@ local function AllPlace(list, tab)
             if not seen[card] then
                 seen[card] = true
                 table.insert(all.cards, card)
-                local owned = math.min(MAX_COPIES, TTS:GetOwnedCopies(card) or 0)
-                if owned < MAX_COPIES then all.remaining = all.remaining + 1 end
-                all.copiesLeft = all.copiesLeft + (MAX_COPIES - owned)
+                local max = MaxOf(card)
+                local owned = math.min(max, TTS:GetOwnedCopies(card) or 0)
+                if owned < max then all.remaining = all.remaining + 1 end
+                all.copiesLeft = all.copiesLeft + (max - owned)
                 all.collected = all.collected + owned
             end
         end
@@ -351,14 +358,15 @@ local function FillListRow(row, entry)
     row.headerCount:SetShown(isHeader)
     row.headerLine:SetShown(isHeader)
     row.name:SetShown(not isHeader)
-    for p = 1, MAX_COPIES do row.pips[p]:SetShown(not isHeader) end
+    local max = isHeader and 0 or MaxOf(entry.card)
+    for p = 1, MAX_COPIES do row.pips[p]:SetShown(p <= max) end
 
     if isHeader then
         row.header:SetText(entry.header)
         row.headerCount:SetText(entry.count)
     else
         local card = entry.card
-        local n = math.min(MAX_COPIES, TTS:GetOwnedCopies(card) or 0)
+        local n = math.min(max, TTS:GetOwnedCopies(card) or 0)
         local name = TTS:CardName(card) or card.name or card.id
         local tag = (card.subType == "Gear" and Loc:Term("type", "Gear"))
             or (card.type == "Settlement" and Loc:Term("type", "Settlement"))
@@ -374,7 +382,7 @@ local function FillListRow(row, entry)
         for p = 1, MAX_COPIES do
             if p > n then
                 row.pips[p]:SetColorTexture(0.18, 0.18, 0.20, 1)
-            elseif n >= MAX_COPIES then
+            elseif n >= max then
                 row.pips[p]:SetColorTexture(0.2, 0.87, 0.2, 1)
             else
                 row.pips[p]:SetColorTexture(1, 0.82, 0, 1)
@@ -745,7 +753,7 @@ Refresh = function(resetScroll)
     else
         local key = (current.zone == ALL) and "guide.remainingAll" or (tab == "dungeons") and "guide.remainingDungeon"
             or (tab == "hearths") and "guide.remainingSet" or "guide.remainingZone"
-        F.remaining:SetText(L(key, GOLD .. current.copiesLeft .. "|r", #cards * MAX_COPIES))
+        F.remaining:SetText(L(key, GOLD .. current.copiesLeft .. "|r", current.copiesLeft + current.collected))
         mastery[1] = L("guide.mastery", GOLD .. current.remaining .. "|r", #cards)
     end
     -- Foils: of the denizens that drop from kills (as the collection score counts them)

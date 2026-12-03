@@ -206,6 +206,8 @@ local function CollectionStatus(card)
             how = L("link.dieToUnlock")
         elseif card.critterUnlock then
             how = L("link.critterSecret")
+        elseif card.packOnly and card.packDrop and TTS.Packs then
+            how = L("link.packOnly", TTS.Packs:Name(card.packDrop))
         else
             -- dropsFrom: copies come from killing another NPC (Sneed's Shredder from Sneed)
             local victim = TTS:CardName(card.dropsFrom and TTS.Cards[card.dropsFrom.card] or card)

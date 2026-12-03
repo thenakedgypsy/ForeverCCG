@@ -17,6 +17,8 @@ local L = TTS.L
 -- denizen), the last GUARANTEED_SLOTS
 -- always dungeon denizens (a raid pack: that raid's denizens). No card twice in a pack.
 -- A raid with fewer denizens than its guaranteed slots fills the rest with dungeon ones.
+-- Onyxia's Lair has one boss, so its guaranteed slots hold Dragonkin from anywhere, and its
+-- last card has a small, growing chance of being Onyxia herself (CHASE CARDS, below).
 -- Owned packs: TTS_Packs.owned[packKey] = count (account-wide, like the collection).
 -- The opening itself is UI\PackOpener.lua, reached from the main window's Open Packs button.
 -- Packs come from kills of boss cards flagged packDrop (AwardFromKill, below; plus the daily
@@ -44,12 +46,18 @@ P.RARE_SPAWN_WEIGHT = 0.25
 local TEX = "Interface\\AddOns\\ForeverCCG\\Textures\\Packs\\pack_%s_%s.png"
 
 -- In the order the opener lists them. raid = the card.zone of that raid's denizens.
+-- guaranteedType: the guaranteed slots hold denizens of this creature type, from any zone,
+-- dungeon or raid, instead of that raid's.
+-- chase = { card, base, step }: a packOnly card that can take the last slot (CHASE CARDS).
 -- disabled = true: listed as "Currently disabled": still dropped and collected, but not opened (the raid
 -- packs, until their raids have cards). Remove it to switch a pack on.
 P.TYPES = {
     { key = "dungeon" },
     { key = "barrow", raid = "Barrow Deeps",  disabled = true },
-    { key = "onyxia", raid = "Onyxia's Lair", disabled = true },
+    -- 0.5% + 0.1% for each pack without her: 36 packs on average, half of players by the 33rd,
+    -- nine in ten by the 63rd
+    { key = "onyxia", raid = "Onyxia's Lair", guaranteedType = "Dragonkin",
+        chase = { card = "BOSS36", base = 0.5, step = 0.1 } },
     { key = "hyjal",  raid = "Hyjal Summit",  disabled = true },
 }
 P.BY_KEY = {}
@@ -87,7 +95,7 @@ end
 -- Never the cards earned some other way: solo encounter rewards (isReward), NPC gifts,
 -- professions, prizes, the beta card, heroes, Settlements, tokens, death unlocks
 local function Packable(card)
-    if not (card.isMob and card.zone) then return false end
+    if not (card.isMob and card.zone) or card.packOnly then return false end
     if card.isReward or card.isGift or card.isProfession or card.isPrize or card.isBeta or card.campaignPrize
         or card.isHero or card.isToken or card.unlockOnDeath or card.type == "Settlement" then
         return false
@@ -103,11 +111,12 @@ function P:KindOf(card)
 end
 
 -- The pools, built on first use (every card file has loaded by then):
--- zone, dungeon, instance (dungeon + every raid), raid[raid zone lowercase]
+-- zone, dungeon, instance (dungeon + every raid), raid[raid zone lowercase],
+-- type[creature type] (from anywhere)
 local pools
 local function Pools()
     if pools then return pools end
-    pools = { zone = {}, dungeon = {}, instance = {}, raid = {} }
+    pools = { zone = {}, dungeon = {}, instance = {}, raid = {}, type = {} }
     local ids = {}
     for id in pairs(TTS.Cards or {}) do ids[#ids + 1] = id end
     table.sort(ids)   -- a fixed order, so the same random numbers give the same pack
@@ -123,6 +132,10 @@ local function Pools()
                 table.insert(pools[kind], card)
             end
             if kind ~= "zone" then table.insert(pools.instance, card) end
+            if card.creatureType then
+                pools.type[card.creatureType] = pools.type[card.creatureType] or {}
+                table.insert(pools.type[card.creatureType], card)
+            end
         end
     end
     return pools
@@ -167,6 +180,30 @@ local function Draw(pool, taken)
     return card
 end
 
+-- =========================================================================
+-- CHASE CARDS
+-- A pack kind's chase card (P.TYPES chase) comes only from that pack's last slot: `base`%,
+-- plus `step`% for every pack of the kind opened without it since it last turned up
+-- (TTS_Packs.misses[packKey]). Once every copy is owned the next one pulled is its foil;
+-- with the foil owned too it stops, and the slot is an ordinary guaranteed one.
+-- =========================================================================
+local function ChaseMisses(key)
+    local misses = type(TTS_Packs) == "table" and TTS_Packs.misses
+    return math.max(0, tonumber(type(misses) == "table" and misses[key]) or 0)
+end
+
+-- The chance (in %) of the chase card in the next pack of `key`, the card, and whether it
+-- would come as its foil; nil when the pack has none, or there's nothing left to chase
+function P:ChaseChance(key)
+    local t = self.BY_KEY[key]
+    local chase = t and t.chase
+    local card = chase and TTS.Cards[chase.card]
+    if not card then return nil end
+    local full = (TTS:GetOwnedCopies(card) or 0) >= TTS:CardMaxCopies(card)
+    if full and TTS:HasFoil(card.id) then return nil end
+    return math.min(100, chase.base + chase.step * ChaseMisses(key)), card, full
+end
+
 -- The cards in a pack of `key`, in the order they come out:
 -- { { card = card, kind = "zone"|"dungeon"|"raid", guaranteed = bool }, ... }
 function P:Roll(key)
@@ -185,10 +222,16 @@ function P:Roll(key)
             out[#out + 1] = { card = card, kind = self:KindOf(card), foil = foil }
         end
     end
+    local sure = t.guaranteedType and pp.type[t.guaranteedType] or (t.raid and pp.raid[t.raid:lower()])
     for g = 1, self.GUARANTEED_SLOTS do
-        local card = t.raid and Draw(pp.raid[t.raid:lower()], taken) or Draw(pp.dungeon, taken)
+        local card, sureFoil
+        if g == self.GUARANTEED_SLOTS then
+            local chance, chaseCard, asFoil = self:ChaseChance(key)
+            if chance and math.random() * 100 < chance then card, sureFoil = chaseCard, asFoil end
+        end
+        card = card or (sure and Draw(sure, taken)) or Draw(pp.dungeon, taken)
         if card then
-            local foil = math.random() < (self.FOIL_CHANCE[g] or 0)
+            local foil = sureFoil or math.random() < (self.FOIL_CHANCE[g] or 0)
             out[#out + 1] = { card = card, kind = self:KindOf(card), guaranteed = true, foil = foil }
         end
     end
@@ -235,8 +278,18 @@ end
 function P:Open(key)
     if not self.BY_KEY[key] or self:IsDisabled(key) then return nil end
     if self:Count(key) < 1 then return nil end
-    self:Add(key, -1)
+    local chasing, chaseCard = self:ChaseChance(key)
     local contents = self:Roll(key)
+    if chasing then
+        local misses = ChaseMisses(key) + 1
+        for _, entry in ipairs(contents) do
+            if entry.card == chaseCard then misses = 0 end
+        end
+        local store = Store()
+        if type(store.misses) ~= "table" then store.misses = {} end
+        store.misses[key] = misses
+    end
+    self:Add(key, -1)
     -- What the player had before (the opener's "New!"), then the cards go in at once, so
     -- closing the window before turning them all over loses nothing
     for _, entry in ipairs(contents) do
@@ -328,6 +381,7 @@ local BOSS_LEVEL = {
     [255702] = 55, -- Blazeroar (Alcaz Prison 48-55)
     [247234] = 60, -- Varrox Bleakhoof (Blackmaw Hold 55-60)
     [261809] = 60, -- Nanaya (Shaper's Terrace 58-60)
+    [10184] = 63,  -- Onyxia ("??")
 }
 
 local function Secret(v) return issecretvalue and issecretvalue(v) or false end
@@ -410,8 +464,22 @@ function P:Give(key, from)
     return true
 end
 
+-- RAID_PACK_CHANCE of the time a Dungeons pack from a final dungeon boss (its usual one and
+-- the daily one, each rolled on its own) is a raid's instead, picked from the raid packs that
+-- can be opened. Any other pack stays what it is.
+P.RAID_PACK_CHANCE = 0.05
+
+local function DungeonPackKey(key)
+    if key ~= "dungeon" or math.random() >= P.RAID_PACK_CHANCE then return key end
+    local raids = {}
+    for _, t in ipairs(P.TYPES) do
+        if t.raid and not t.disabled then raids[#raids + 1] = t.key end
+    end
+    return #raids > 0 and raids[math.random(#raids)] or key
+end
+
 local function GivePack(key, card)
-    P:Give(key, TTS:CardName(card) or card.name or "")
+    P:Give(DungeonPackKey(key), TTS:CardName(card) or card.name or "")
 end
 
 -- =========================================================================
@@ -486,6 +554,7 @@ local function GiveDailyPack(key, card)
     if key ~= DAILY_PACK then return end
     local store, today = Store(), Today()
     if store.dailyDay == today then return end
+    key = DungeonPackKey(key)
     if not P:Add(key, 1) then return end
     store.dailyDay = today
     Say(L("packs.daily", "|cFFFFD200" .. P:Name(key) .. "|r", TTS:CardName(card) or card.name or ""))

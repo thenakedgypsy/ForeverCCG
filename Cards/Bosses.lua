@@ -10,7 +10,10 @@
 -- BOSS CARDS (WITH RESTORED ART PATHS & 3D MODEL DATA)
 -- packDrop = "<pack key>": every kill of this boss that the collection credits also gives
 -- one booster pack of that kind (Systems\Packs.lua P.TYPES): the final dungeon bosses here
--- give "dungeon"; a raid boss's card would name its raid's pack ("onyxia", "hyjal", ...).
+-- give "dungeon"; a raid boss's card names its raid's pack ("onyxia", "hyjal", ...).
+-- packOnly = true: never drops from the kill itself, and never comes from a pack's ordinary
+-- slots: only as the chase card of its own pack (Systems\Packs.lua P.TYPES chase).
+-- maxCopies = n: the most copies a player can own and play (TTS:CardMaxCopies; default 4).
 -- =========================================================================
 TTS:AddCards({
     -- RFC: Bazzalan
@@ -337,5 +340,18 @@ TTS:AddCards({
         anthem = { tag = "type", value = "Beast", p = 1, t = 1 },
         modelCam = { zoom = 0.40, camScale = 1.40, z = -0.22, rotation = 0.15 },
         text = "Cleave. Vigilant. Beasts you control get +1/+1."
+    },
+
+    -- Onyxia's Lair: Onyxia (npc 10184), the first raid boss. One copy at most, and only from
+    -- her own packs, so she can be stronger than anything else.
+    ["BOSS36"] = {
+        id = "BOSS36", name = "Onyxia", cost = "{6}{B}{R}", cmc = 8, color = "B", type = "Creature",
+        power = 10, toughness = 10, flying = true, hexproof = true, unique = true, isMob = true, isBoss = true,
+        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        zone = "Onyxia's Lair", creatureType = "Dragonkin", npcId = 10184,
+        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 5 } } },
+        onAttack = { ops = { { op = "token", id = "TOK19", n = 2 } } },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Anti-Magic. Arrival: Deal 5 damage to each enemy denizen. Aggro: Spawn: 2 Onyxian Whelp Adds (1/1, Airborne)."
     },
 })
