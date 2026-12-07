@@ -153,6 +153,7 @@ UI\Endless.lua
 UI\CardLinks.lua
 UI\CardToast.lua
 UI\NpcGossip.lua
+UI\UnitMenu.lua
 Data\NpcSpots.lua
 Data\MobZones.lua
 UI\NpcTracker.lua
