@@ -402,4 +402,26 @@ TTS:AddCards({
         modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
         text = "Unique. Airborne. Cleave. Shield Wall 2. Other Dragonkin you control get +2/+2."
     },
+
+    -- Rainbow: all five in one. Never dropped or found in a pack (packOnly keeps it out of
+    -- kills and pools); collectSet gives it the moment all five colours are owned
+    -- (Systems\Packs.lua COMPLETED SETS). rainbow: its foil glow runs through all five colours
+    -- and its frame is Textures\Cards\card_frame_rainbow*.png (UI\Board.lua), the black one
+    -- until that's there. Same uniqueGroup: still one Onyxia on the battlefield.
+    ["BOSS41"] = {
+        id = "BOSS41", name = "Onyxia", cost = "{3}{B}{R}{W}{U}{G}", cmc = 8, color = "B", type = "Creature",
+        power = 12, toughness = 12, flying = true, haste = true, vigilance = true, lifelink = true, hexproof = true,
+        unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
+        packOnly = true, maxCopies = 1, displayId = 8570, alwaysFoil = true, rainbow = true,
+        collectSet = { "BOSS36", "BOSS37", "BOSS38", "BOSS39", "BOSS40" },
+        zone = "Onyxia's Lair", creatureType = "Dragonkin",
+        etb = { ops = {
+            { op = "destroy", to = "strongest_enemy" },
+            { op = "damage", to = "enemy_creatures", n = 3 },
+            { op = "draw", n = 2 },
+        } },
+        onAttack = { ops = { { op = "token", id = "TOK19", n = 2 } } },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Charge. Vigilant. Leech. Anti-Magic. Arrival: Destroy the enemy denizen with the most power, then deal 3 damage to each enemy denizen. Draw 2. Aggro: Spawn: 2 Onyxian Whelp Adds (1/1, Airborne)."
+    },
 })

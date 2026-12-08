@@ -194,6 +194,7 @@ function TTS:CardHow(card)
     if card.campaignPrize then return L(card.campaignPrize == "all" and "link.campaignAll" or "link.campaignZones") end
     if card.unlockOnDeath then return L("link.dieToUnlock") end
     if card.critterUnlock then return L("link.critterSecret") end
+    if card.collectSet then return L("link.collectSet", TTS:CardName(card)) end
     if card.packOnly and card.packDrop and TTS.Packs then return L("link.packOnly", TTS.Packs:Name(card.packDrop)) end
     -- dropsFrom: copies come from killing another NPC (Sneed's Shredder from Sneed)
     local victim = TTS:CardName(card.dropsFrom and TTS.Cards[card.dropsFrom.card] or card)

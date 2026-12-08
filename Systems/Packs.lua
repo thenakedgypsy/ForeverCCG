@@ -235,6 +235,20 @@ function P:IsChaseCard(key, card)
     return false
 end
 
+-- The card that owning all of `key`'s chase cards gives (a collectSet card: the rainbow
+-- Onyxia), or nil; the pack window shows it as a preview (UI\PackOpener.lua)
+function P:SetCard(key)
+    local t = self.BY_KEY[key]
+    if not (t and t.chase) then return nil end
+    for _, card in pairs(TTS.Cards or {}) do
+        if type(card) == "table" and type(card.collectSet) == "table"
+            and self:IsChaseCard(key, TTS.Cards[card.collectSet[1]]) then
+            return card
+        end
+    end
+    return nil
+end
+
 -- The cards in a pack of `key`, in the order they come out:
 -- { { card = card, kind = "zone"|"dungeon"|"raid", guaranteed = bool }, ... }
 function P:Roll(key)
@@ -398,12 +412,43 @@ function P:Grant(contents)
             end
         end
     end
+    -- (the pack window holds it back until the pack's cards are all turned over, so the set's
+    -- pop-up doesn't give away the card that completed it: P.holdSets, UI\PackOpener.lua)
+    if not P.holdSets then P:CheckSets() end
     local DB = TTS.DeckBuilderFrame
     if DB and DB:IsShown() and DB.RefreshAll then DB:RefreshAll() end
 end
 
 local function Say(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cFFFFD200[TTSE]|r " .. msg)
+end
+
+-- =========================================================================
+-- COMPLETED SETS
+-- A card with collectSet = { ids } (the rainbow Onyxia, Cards\Bosses.lua) is given, every
+-- copy of it at once, as soon as the collection owns a copy of each card in its set: with
+-- its pop-up (UI\CardToast.lua) and a line in chat. Checked after a pack's cards go in
+-- (P:Grant) and at login (a set completed some other way, or before the card existed).
+-- =========================================================================
+function P:CheckSets()
+    TTS_KilledBosses = TTS_KilledBosses or {}
+    for _, card in pairs(TTS.Cards or {}) do
+        if type(card) == "table" and type(card.collectSet) == "table" then
+            local max = TTS.CardMaxCopies and TTS:CardMaxCopies(card) or 1
+            local complete = (tonumber(TTS_KilledBosses[card.id]) or 0) < max
+            for _, id in ipairs(card.collectSet) do
+                local c = TTS.Cards[id]
+                if not (c and (TTS:GetOwnedCopies(c) or 0) > 0) then complete = false; break end
+            end
+            if complete then
+                TTS_KilledBosses[card.id] = max
+                if TTS.MarkCardNew then TTS:MarkCardNew(card.id) end
+                local link = TTS.CardLink and TTS:CardLink(card.id, card.alwaysFoil) or TTS:CardName(card)
+                Say(L("packs.setComplete", link))
+                if TTS.CardToast then TTS.CardToast:OnCopy(card, max) end
+            end
+        end
+    end
 end
 
 -- =========================================================================
@@ -627,6 +672,16 @@ do
                 Changed()
             end)
         end)
+    end)
+end
+
+-- Sets completed while away (COMPLETED SETS), once the world is up so the chat line shows
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent", function(self)
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        TTS:SafeAfter(6, function() P:CheckSets() end)
     end)
 end
 

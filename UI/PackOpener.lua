@@ -344,6 +344,9 @@ local function Flip(s)
             if allUp then
                 state = "done"
                 UpdateButtons()
+                -- Now the card that completed a set has been seen, the set's card can come
+                P.holdSets = nil
+                P:CheckSets()
             end
         end)
     end)
@@ -470,8 +473,9 @@ local function StartOpening(key)
     if not t or state == "opening" or state == "dealing" then return end
     FinishTweens()
     local before = P:EggCount(key)
+    P.holdSets = true   -- (a completed set is told once the pack's all turned over: Flip)
     local got = P:Open(key)
-    if not got then return end
+    if not got then P.holdSets = nil return end
     selected, contents = key, got
     eggBefore, eggFlipped, eggShown = before, 0, before   -- (the header lights eggs as they turn over)
     ResetSlots()
@@ -506,6 +510,41 @@ local function Reset()
     PlacePack(0, 0)
     F.burst:Hide()
     Refresh()
+end
+
+-- =========================================================================
+-- SET PREVIEW
+-- While no pack is open, a pack whose chase cards make a set (P:SetCard: Onyxia's five
+-- colours) shows the card the set gives, in the last card slot's place under the info
+-- panel (the middle one would sit under the Open button), with the colours owned so far
+-- =========================================================================
+local function RefreshSetPreview()
+    local p = F.setPreview
+    local card = state == "idle" and P:SetCard(selected)
+    if not card then
+        p:Hide()
+        p.label:SetText("")
+        p.sub:SetText("")
+        return
+    end
+    TTS.PaintPreviewCard(p.face, card, true)
+    p:Show()
+    if (TTS:GetOwnedCopies(card) or 0) > 0 then
+        p.label:SetText("|cFF33DD33" .. L("packs.setOwned") .. "|r")
+        p.sub:SetText("")
+        return
+    end
+    p.label:SetText(L("packs.setPreview"))
+    local have, icons = 0, ""
+    for _, id in ipairs(card.collectSet) do
+        local c = TTS.Cards[id]
+        if c and (TTS:GetOwnedCopies(c) or 0) > 0 then
+            have = have + 1
+            local icon = TTS.MANA_ICONS and TTS.MANA_ICONS[c.color]
+            if icon then icons = icons .. "|T" .. icon .. ":14:14|t" end
+        end
+    end
+    p.sub:SetText(icons .. (icons ~= "" and " " or "") .. L("packs.setProgress", have, #card.collectSet))
 end
 
 -- =========================================================================
@@ -593,6 +632,7 @@ Refresh = function()
     F.infoText:SetText(table.concat(lines, "\n"))
     F.owned:SetText(L("packs.owned", P:Count(selected)) .. (t.disabled and ("  |cFF8A8A8A" .. L("packs.disabled") .. "|r") or ""))
     F.packTex:SetDesaturated(t.disabled == true)
+    RefreshSetPreview()
     UpdateButtons()
 end
 
@@ -801,6 +841,22 @@ local function Build()
     F.doneBtn:SetScript("OnClick", Reset)
 
     for i = 1, P.PACK_SIZE do slots[i] = MakeSlot(i) end
+
+    -- The set preview (RefreshSetPreview): hover it for the card's tooltip
+    local sp = CreateFrame("Frame", nil, F)
+    sp:SetSize(TTS.PREVIEW_W, TTS.PREVIEW_H)
+    sp:SetPoint("CENTER", F, "TOPLEFT", SlotX(P.PACK_SIZE), CARD_Y)
+    sp:SetFrameLevel(F:GetFrameLevel() + 10)
+    sp.face = TTS.CreateCardFrame(sp, TTS.PREVIEW_W, TTS.PREVIEW_H)
+    sp.face:ClearAllPoints()
+    sp.face:SetPoint("CENTER")
+    sp.label = F:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    sp.label:SetPoint("TOP", F, "TOPLEFT", SlotX(P.PACK_SIZE), CARD_Y - TTS.PREVIEW_H / 2 - 6)
+    sp.label:SetTextColor(1.00, 0.50, 0.25)
+    sp.sub = F:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    sp.sub:SetPoint("TOP", sp.label, "BOTTOM", 0, -2)
+    sp:Hide()
+    F.setPreview = sp
 
     -- Closing mid-way finishes the animations; the cards wait face down for the next visit
     F:SetScript("OnHide", FinishTweens)

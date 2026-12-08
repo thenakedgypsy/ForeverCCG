@@ -50,7 +50,7 @@ local WN_CARDS = {
     [4] = { id = "TOK20" },               -- Onyxia's Egg
     [5] = { id = "ONY02" },               -- Marshal Reginald Windsor: the raid's campaign reward
     [6] = { id = "SWA20" },               -- Somnus: one of the new Dragonkin
-    [7] = { id = "BOSS37", foil = true }, -- Onyxia (red), as a foil: what comes once you have all five
+    [7] = { id = "BOSS41", foil = true }, -- the rainbow Onyxia: what comes once you have all five
 }
 
 -- The page sets: key prefix, page count, heading, showcase cards, and whether the last page

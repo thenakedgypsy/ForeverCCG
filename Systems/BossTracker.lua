@@ -171,8 +171,9 @@ function TTS.BossTracker:BuildMobCardCache()
     for cardId, card in pairs(TTS.Cards or {}) do
         -- Solo reward cards are earned only by winning their encounter, never from kills;
         -- unlockOnDeath cards (Leeroy Jenkins) only from your own deaths; critterUnlock ones
-        -- (Mr. Bigglesworth) only from critter kills (Systems\Critters.lua), never his own NPC's
-        if card.isMob and not card.isReward and not card.unlockOnDeath and not card.critterUnlock then
+        -- (Mr. Bigglesworth) only from critter kills (Systems\Critters.lua), never his own NPC's;
+        -- collectSet ones (the rainbow Onyxia) only from owning their set (Systems\Packs.lua)
+        if card.isMob and not card.isReward and not card.unlockOnDeath and not card.critterUnlock and not card.collectSet then
             -- dropsFrom = { npcId, card }: copies come from killing another NPC instead (Sneed's
             -- Shredder drops from Sneed); `card` names it, so its translated name matches too
             local src = card.dropsFrom

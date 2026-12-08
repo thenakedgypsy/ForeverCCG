@@ -1541,9 +1541,11 @@ local function SingleFrameTexture(card)
 end
 
 -- Two colours in the cost: the dual frame for that pair; otherwise the single-colour frame
--- (a hero card always has the colourless frame, whatever its class's colour)
+-- (a hero card always has the colourless frame, whatever its class's colour; a rainbow card,
+-- the rainbow frame, or its single-colour one until that texture's there: ApplyFrameTexture)
 local function GetCardFrameTexture(card)
     if card and card.isHero then return CARD_FRAMES.C end
+    if card and card.rainbow then return TEXTURE_ROOT .. "Cards\\card_frame_rainbow.png" end
     return (card and DualFrameTexture(card)) or SingleFrameTexture(card)
 end
 
@@ -1609,6 +1611,9 @@ FOIL.GOLD = { 1.00, 0.82, 0.20 }
 -- two colours, or its colour, school or first colour in its cost
 local function FoilColors(card)
     local list = {}
+    if card and card.rainbow then   -- (all five, its glow running through them: Foil_OnUpdate)
+        return { FOIL.RGB.B, FOIL.RGB.R, FOIL.RGB.W, FOIL.RGB.G, FOIL.RGB.U }
+    end
     if card then
         for _, col in ipairs(card.colors or { "W", "U", "B", "R", "G" }) do
             if card.colors or (card.cost and card.cost:find("{" .. col .. "}", 1, true)) then
@@ -1700,6 +1705,12 @@ local function Foil_OnUpdate(self, elapsed)
     self.t = (self.t or 0) + elapsed
     local a, b = self.colors[1], self.colors[2] or self.colors[1]
     local mix = 0.5 + 0.5 * math.sin(self.t * FOIL.FADE)
+    local n = #self.colors
+    if n > 2 then   -- (a rainbow card: round all its colours, one into the next)
+        local pos = (self.t * FOIL.FADE / math.pi) % n
+        local i = math.floor(pos)
+        a, b, mix = self.colors[i + 1], self.colors[(i + 1) % n + 1], pos - i
+    end
     local r, g, bl = a[1] + (b[1] - a[1]) * mix, a[2] + (b[2] - a[2]) * mix, a[3] + (b[3] - a[3]) * mix
     local pulse = 0.5 + 0.5 * math.sin(self.t * FOIL.PULSE)
     self.glow:SetVertexColor(r, g, bl, (0.4 + 0.6 * pulse) * (self.shade or 1))
