@@ -17,7 +17,8 @@ local L = TTS.L
 --   npcMinimap   a card-back pin on the minimap for each one within its range
 --   npcWorldMap  a pin on the world map for each one on the map being shown
 -- Only NPCs the character's faction can deal with are shown, and duels only once they are
--- live (their Settlement exists) and reachable (SoloEncounters.lua). Every icon is the tracker
+-- live (their Settlement exists) and reachable (SoloEncounters.lua). An NPC with no card left
+-- to give the player, ever (TTS:NpcDone), isn't shown; one on a cooldown is greyed out. Every icon is the tracker
 -- emblem (Textures\Symbols\tracker.png). Areas are matched to the client's maps by name
 -- (C_Map), once, when first needed.
 -- =========================================================================
@@ -53,6 +54,20 @@ local function TrainerProfession(npcId)
     end
 end
 
+-- Whether the NPC has given the player every card it ever will (TTS:NpcDone, UI\NpcGossip.lua):
+-- its pins are hidden. Asked again at most every DONE_RECHECK seconds, as Waiting is below.
+local DONE_RECHECK = 2
+local doneCache = {}   -- npcId -> { time, done }
+local function Done(npcId)
+    if not (npcId and TTS.NpcDone) then return false end
+    local now, c = GetTime(), doneCache[npcId]
+    if c and now - c[1] < DONE_RECHECK then return c[2] end
+    local ok, done = pcall(TTS.NpcDone, TTS, npcId)
+    done = ok and done or false
+    doneCache[npcId] = { now, done }
+    return done
+end
+
 -- Whether this character has business with the NPC (s: its NpcSpots.lua row). A trainer
 -- while learning their profession still gives a starter card (the account's first 2
 -- primaries); once both are picked up, not again until they're done, and then only those
@@ -60,6 +75,7 @@ end
 local function Wanted(npcId, s)
     local fac, me = s[5], MyFaction()
     if fac ~= "" and me and fac ~= me then return false end
+    if Done(npcId) then return false end   -- every card it gives already collected
     if s[4] == "duel" then
         local enc = TTS.DuelForNpc and TTS:DuelForNpc(npcId)
         if not enc or (TTS.CanReachDuel and not TTS:CanReachDuel(enc)) then return false end

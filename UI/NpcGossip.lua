@@ -1164,6 +1164,20 @@ function TTS:NpcWaiting(npcId)
     return waiting
 end
 
+-- Whether an NPC has given the player everything it ever will: its duel's reward at full copies
+-- and no gift card left to hand out, ever (not just a cooldown). False for an NPC that's
+-- neither (a trainer: UI\NpcTracker.lua decides those). The tracker hides these NPCs' pins.
+function TTS:NpcDone(npcId)
+    local duel, gift = DuelOf(npcId), GiftCardOf(npcId)
+    if not (duel or gift) then return false end
+    if duel then
+        local card = duel.reward and TTS.Cards[duel.reward]
+        if not (card and (TTS:GetOwnedCopies(card) or 0) >= TTS:CardMaxCopies(card)) then return false end
+    end
+    if gift and HasMoreToGive(npcId) then return false end
+    return true
+end
+
 local function AddGiftLine(tooltip)
     if tooltip ~= GameTooltip then return end
     local ok, _, unit = pcall(tooltip.GetUnit, tooltip)

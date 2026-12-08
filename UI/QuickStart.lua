@@ -23,7 +23,7 @@ local Loc = TTS.Locale
 -- (TTS_Options.whatsNewSeen holds the version they last saw), and with /tragic whatsnew any
 -- time. A brand-new player gets the Quick Start instead, which already covers what's new.
 -- =========================================================================
-local WHATS_NEW_VERSION = "1.4"
+local WHATS_NEW_VERSION = "1.5"
 local W, H = 620, 410
 local CARD_Y = -12         -- the card sits this far below the showcase's centre: its name and cost go above it
 local HEADER_H = 40
@@ -42,24 +42,22 @@ local QS_CARDS = {
     [6] = { id = "FER03" },               -- Groddoc Ape: a blocker
     [7] = { id = "BOSS01", foil = true }, -- Bazzalan, as a foil: something to collect
 }
--- (Each version's pages have their own prefix, wn14.* for 1.4, so a language pack's
+-- (Each version's pages have their own prefix, wn15.* for 1.5, so a language pack's
 -- translations of older pages never show up on newer ones; English until the packs catch up)
 local WN_CARDS = {
-    [2] = { id = "TDC17" },               -- Var'Taka: a dungeon opponent for the Daily
-    [3] = { id = "SFK09" },               -- Baron Silverlaine: a card to draft
-    [4] = { id = "CMP01", foil = true },  -- Brann Bronzebeard: the zones' campaign prize
-    [5] = { id = "CMP02", foil = true },  -- Ashbringer: the whole campaign's prize
-    [6] = { id = "BOSS11" },              -- Herod: Charge, Shield Wall and Enrage, renamed and reworked
-    [7] = { id = "SFK05" },               -- Lupine Horror: one of the reworked cards
-    [8] = { id = "WES17" },               -- Old Murk-Eye: the new Murlocs' lord
-    [9] = { id = "HERO" },                -- the player's own hero card, with its talents
+    [2] = { id = "ONY01" },               -- Onyxian Warder: from her guards, and her packs
+    [3] = { id = "BOSS36" },              -- Onyxia (black), one of her five
+    [4] = { id = "TOK20" },               -- Onyxia's Egg
+    [5] = { id = "ONY02" },               -- Marshal Reginald Windsor: the raid's campaign reward
+    [6] = { id = "SWA20" },               -- Somnus: one of the new Dragonkin
+    [7] = { id = "BOSS37", foil = true }, -- Onyxia (red), as a foil: what comes once you have all five
 }
 
 -- The page sets: key prefix, page count, heading, showcase cards, and whether the last page
 -- offers the tutorial game
 local SETS = {
     quickstart = { prefix = "qs", pages = 8, heading = "qs.heading", cards = QS_CARDS, tutorial = true },
-    whatsnew   = { prefix = "wn14", pages = 10, heading = "wn14.heading", cards = WN_CARDS },
+    whatsnew   = { prefix = "wn15", pages = 7, heading = "wn15.heading", cards = WN_CARDS },
 }
 local MAX_PAGES = 10
 local set = SETS.quickstart

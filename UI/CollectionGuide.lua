@@ -87,14 +87,28 @@ local function PlacesOf(card, tab, into)
     return into
 end
 
+-- SEARCH: the header's search box narrows every place to the cards whose name (shown or
+-- English), creature type or faction holds the text (lower-case, plain). It only ever looks
+-- at the cards the guide lists (zoned, Collectible, or the hearth sets), so the secret cards
+-- with no zone (Leeroy, Mr. Bigglesworth, the Bug Reporter...) can't be found with it.
+local searchText = ""
+local function Matches(card)
+    if searchText == "" then return true end
+    local function Has(s) return type(s) == "string" and s:lower():find(searchText, 1, true) ~= nil end
+    return Has(TTS:CardName(card)) or Has(card.name)
+        or (card.creatureType and (Has(card.creatureType) or Has(Loc:Term("creatureType", card.creatureType))))
+        or (card.faction and (Has(card.faction) or Has(Loc:Term("faction", card.faction))))
+end
+
 -- The places of a tab ("zones", "dungeons" or "hearths"): A-Z by their shown name, the
--- hearth sets in HEARTH_SETS order.
+-- hearth sets in HEARTH_SETS order. While searching, only the matching cards, and only the
+-- places with any.
 -- { zone, name, cards = { card... }, remaining (cards short of 4/4), copiesLeft (copies
 -- still to collect across them all), collected (copies owned across them all) }
 local function Places(tab)
     local byZone = {}
     for _, card in pairs(TTS.Cards or {}) do
-        for _, zone in ipairs(PlacesOf(card, tab, {})) do
+        for _, zone in ipairs(Matches(card) and PlacesOf(card, tab, {}) or {}) do
             local p = byZone[zone]
             if not p then
                 local name = (tab == "hearths") and L("guide.hearth." .. zone) or Loc:Term("zone", zone)
@@ -538,6 +552,57 @@ local function Build()
     close:SetScript("OnClick", TTS.CloseParent)   -- (not HideUIPanel: blocked in combat)
     close:SetPoint("TOPRIGHT", -2, -2)
 
+    -- Search (see Matches), in the Deckbuilder's search box style, at the header's right
+    local search = CreateFrame("EditBox", nil, F)
+    search:SetSize(190, 24)
+    search:SetPoint("RIGHT", bar, "RIGHT", -24, 0)
+    UI.Skin(search, UI.STYLE.controlBg, UI.STYLE.controlBorder, "control")
+    search:SetFontObject(ChatFontNormal)
+    search:SetAutoFocus(false)
+    search:SetMaxLetters(40)
+    search:SetTextInsets(8, 22, 0, 0)
+    local placeholder = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    placeholder:SetPoint("LEFT", 8, 0)
+    Loc:Bind(placeholder, "db.searchPlaceholder")
+    local clear = CreateFrame("Button", nil, search)
+    clear:SetSize(18, 18)
+    clear:SetPoint("RIGHT", -3, 0)
+    clear.text = clear:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    clear.text:SetPoint("CENTER", 0, 1)
+    clear.text:SetText("x")
+    clear:SetScript("OnEnter", function(self) self.text:SetFontObject("GameFontHighlight") end)
+    clear:SetScript("OnLeave", function(self) self.text:SetFontObject("GameFontDisable") end)
+    clear:SetScript("OnClick", function() search:SetText(""); search:ClearFocus() end)
+    clear:Hide()
+    local function Paint()
+        local text, focused = search:GetText() or "", search:HasFocus()
+        placeholder:SetShown(text == "" and not focused)
+        clear:SetShown(text ~= "")
+        local c = (focused or text ~= "") and UI.STYLE.accent or UI.STYLE.controlBorder
+        UI.SetBorder(search, c[1], c[2], c[3], (focused or text ~= "") and 0.8 or 1)
+    end
+    search:SetScript("OnTextChanged", function(self)
+        Paint()
+        local text = string.lower(((self:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")))
+        if text == searchText then return end
+        searchText = text
+        -- Nothing on this tab: the first tab that has something
+        if text ~= "" and #Places(tab) == 0 then
+            for _, key in ipairs(TABS) do
+                if #Places(key) > 0 then tab = key; break end
+            end
+        end
+        listToTop = true
+        Refresh(true)
+    end)
+    search:SetScript("OnEditFocusGained", Paint)
+    search:SetScript("OnEditFocusLost", Paint)
+    search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    F.search = search
+    -- A search lasts while the window is open
+    F:HookScript("OnHide", function() if search:GetText() ~= "" then search:SetText("") end end)
+
     local footer = F:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     footer:SetPoint("BOTTOMRIGHT", F, "BOTTOMRIGHT", -26, 13)
     footer:SetText("Tragic: The Saddening Engine  |  © 2026 the_naked_gypsy")
@@ -747,7 +812,7 @@ Refresh = function(resetScroll)
     F.placeName:SetText(current and (current.copiesLeft == 0 and (GREEN .. current.name .. "|r") or current.name) or "")
     local mastery = {}
     if not current then
-        F.remaining:SetText("")
+        F.remaining:SetText(searchText ~= "" and (GREY .. L("guide.noMatch") .. "|r") or "")
     elseif current.copiesLeft == 0 then
         F.remaining:SetText(GREEN .. L("guide.complete") .. "|r")
     else

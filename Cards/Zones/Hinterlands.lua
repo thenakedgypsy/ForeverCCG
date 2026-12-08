@@ -92,4 +92,13 @@ TTS:AddCards({
         modelCam = { zoom = 0.70, camScale = 1.15, z = -0.18, rotation = 0.15 },
         text = "Airborne. Vigilant. Other Hinterlands denizens you control get +1/+1 and Airborne."
     },
+    -- DRAGONKIN (The Hinterlands)
+    ["HIN12"] = {
+        id = "HIN12", name = "Verdantine Oracle", cost = "{3}{G}", cmc = 4, color = "G", type = "Creature",
+        power = 3, toughness = 4, isMob = true, isBoss = true, displayId = 7974,
+        zone = "The Hinterlands", creatureType = "Dragonkin", npcId = 12478,
+        etb = { ops = { { op = "heal", to = "self_player", n = 3 } } },
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Arrival: You restore 3 life."
+    },
 })

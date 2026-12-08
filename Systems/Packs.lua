@@ -676,23 +676,72 @@ function P:AwardFromKill(card, guid)
     GiveDailyPack(key, card)
 end
 
--- Bosses' levels as they show up
+-- =========================================================================
+-- DRAGONKIN PACKS: any Dragonkin killed (a card's creature or not) has DRAGONKIN_PACK_CHANCE
+-- to give an Onyxia's Lair pack. A kill only gives its GUID (or, in instances, sometimes just a
+-- name), so a creature's type is known from its card (creatureType) or from having seen it as
+-- a unit (target, focus, mouseover, nameplate, boss frame) this session: by npc id, as every
+-- creature of an npc id is the same type. BossTracker calls RollDragonkin once per credited kill.
+-- =========================================================================
+P.DRAGONKIN_PACK_CHANCE = 0.001   -- 0.1%
+local DRAGONKIN_PACK = "onyxia"
+local DRAGONKIN_TYPE_ID = 2       -- CreatureType.db2: Dragonkin
+
+local dragonkinNpcs = {}          -- npc id -> its name, for Dragonkin seen this session
+local dragonkinName
+local function DragonkinTypeName()
+    if dragonkinName then return dragonkinName end
+    local ok, info = pcall(function()
+        return C_CreatureInfo and C_CreatureInfo.GetCreatureTypeInfo and C_CreatureInfo.GetCreatureTypeInfo(DRAGONKIN_TYPE_ID)
+    end)
+    dragonkinName = (ok and type(info) == "table" and type(info.name) == "string" and info.name) or "Dragonkin"
+    return dragonkinName
+end
+
+local function NoteDragonkin(unit, guid)
+    if not UnitCreatureType then return end
+    local okT, kind = pcall(UnitCreatureType, unit)
+    if not okT or Secret(kind) or type(kind) ~= "string" then return end
+    if kind ~= DragonkinTypeName() and kind ~= "Dragonkin" then return end
+    local id = NpcIdOf(guid)
+    if not id then return end
+    local okN, name = pcall(UnitName, unit)
+    dragonkinNpcs[id] = (okN and type(name) == "string" and not Secret(name)) and name or true
+end
+
+-- card: the card credited for the kill, if any; guid: the creature killed, when readable
+function P:RollDragonkin(card, guid)
+    local id = NpcIdOf(guid)
+    local seen = id and dragonkinNpcs[id]
+    local isCard = card and card.creatureType == "Dragonkin"
+    if not (seen or isCard) then return end
+    if not self.BY_KEY[DRAGONKIN_PACK] or self:IsDisabled(DRAGONKIN_PACK) then return end
+    if math.random() >= self.DRAGONKIN_PACK_CHANCE then return end
+    local from = (isCard and (TTS:CardName(card) or card.name)) or (type(seen) == "string" and seen) or DragonkinTypeName()
+    self:Give(DRAGONKIN_PACK, from)
+end
+
+-- Bosses' levels as they show up (and Dragonkin, for RollDragonkin)
 local watcher = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "UPDATE_MOUSEOVER_UNIT",
     "NAME_PLATE_UNIT_ADDED", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }) do
     pcall(watcher.RegisterEvent, watcher, event)
 end
+local function Note(unit)
+    local guid = NoteUnit(unit)
+    if guid then NoteDragonkin(unit, guid) end
+end
 watcher:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_TARGET_CHANGED" then
-        NoteUnit("target")
+        Note("target")
     elseif event == "PLAYER_FOCUS_CHANGED" then
-        NoteUnit("focus")
+        Note("focus")
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
-        NoteUnit("mouseover")
+        Note("mouseover")
     elseif event == "NAME_PLATE_UNIT_ADDED" then
-        if type(arg1) == "string" and not Secret(arg1) then NoteUnit(arg1) end
+        if type(arg1) == "string" and not Secret(arg1) then Note(arg1) end
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
-        for i = 1, 5 do NoteUnit("boss" .. i) end
+        for i = 1, 5 do Note("boss" .. i) end
     end
 end)
 

@@ -108,4 +108,19 @@ TTS:AddCards({
         modelCam = { zoom = 0.55, camScale = 1.30, z = -0.20, rotation = 0.15 },
         text = "Airborne. Leech. Other Trolls you control get +1/+1."
     },
+    -- DRAGONKIN (Sunken Temple)
+    ["SUN14"] = {
+        id = "SUN14", name = "Nightmare Whelp", cost = "{1}{G}", cmc = 2, color = "G", type = "Creature",
+        power = 2, toughness = 1, flying = true, isMob = true, isBoss = true, displayId = 621,
+        zone = "Sunken Temple", creatureType = "Dragonkin", npcId = 8319,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
+    ["SUN15"] = {
+        id = "SUN15", name = "Nightmare Wyrmkin", cost = "{3}{G}", cmc = 4, color = "G", type = "Creature",
+        power = 4, toughness = 4, lifelink = true, isMob = true, isBoss = true, displayId = 7863,
+        zone = "Sunken Temple", creatureType = "Dragonkin", npcId = 5280,
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Leech."
+    },
 })

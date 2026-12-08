@@ -92,4 +92,27 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Other Feralas denizens you control get +1/+1."
     },
+    -- DRAGONKIN (Feralas)
+    ["FER12"] = {
+        id = "FER12", name = "Sprite Darter", cost = "{U}", cmc = 1, color = "U", type = "Creature",
+        power = 1, toughness = 1, flying = true, isMob = true, isBoss = true, displayId = 2158,
+        zone = "Feralas", creatureType = "Dragonkin", npcId = 5278,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
+    ["FER13"] = {
+        id = "FER13", name = "Sprite Dragon", cost = "{2}{U}", cmc = 3, color = "U", type = "Creature",
+        power = 2, toughness = 2, flying = true, isMob = true, isBoss = true, displayId = 8471,
+        zone = "Feralas", creatureType = "Dragonkin", npcId = 5276,
+        etb = { ops = { { op = "draw", n = 1 } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne. Arrival: Draw 1."
+    },
+    ["FER14"] = {
+        id = "FER14", name = "Jademir Boughguard", cost = "{3}{G}{G}", cmc = 5, color = "G", type = "Creature",
+        power = 5, toughness = 6, support = true, isMob = true, isBoss = true, displayId = 12509,
+        zone = "Feralas", creatureType = "Dragonkin", npcId = 5320,
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Support."
+    },
 })

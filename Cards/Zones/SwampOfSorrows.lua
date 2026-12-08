@@ -124,4 +124,43 @@ TTS:AddCards({
         modelCam = { zoom = 0.73, camScale = 1.08, z = -0.12, rotation = 0.15 },
         text = "Other Murlocs you control get +1/+0."
     },
+    -- DRAGONKIN (Swamp of Sorrows)
+    ["SWA16"] = {
+        id = "SWA16", name = "Dreaming Whelp", cost = "{1}{G}", cmc = 2, color = "G", type = "Creature",
+        power = 1, toughness = 2, flying = true, isMob = true, isBoss = true, displayId = 621,
+        zone = "Swamp of Sorrows", creatureType = "Dragonkin", npcId = 741,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
+    ["SWA17"] = {
+        id = "SWA17", name = "Green Wyrmkin", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",
+        power = 2, toughness = 3, isMob = true, isBoss = true, displayId = 7863,
+        zone = "Swamp of Sorrows", creatureType = "Dragonkin", npcId = 742,
+        etb = { target = "enemy_creature", ops = { { op = "freeze", to = "target" } } },
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Arrival: Freeze target enemy denizen."
+    },
+    ["SWA18"] = {
+        id = "SWA18", name = "Green Scalebane", cost = "{3}{G}", cmc = 4, color = "G", type = "Creature",
+        power = 4, toughness = 4, trample = true, isMob = true, isBoss = true, displayId = 7903,
+        zone = "Swamp of Sorrows", creatureType = "Dragonkin", npcId = 744,
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Cleave."
+    },
+    ["SWA19"] = {
+        id = "SWA19", name = "Elder Dragonkin", cost = "{4}{G}", cmc = 5, color = "G", type = "Creature",
+        power = 4, toughness = 5, flying = true, isMob = true, isBoss = true, displayId = 625,
+        zone = "Swamp of Sorrows", creatureType = "Dragonkin", npcId = 746,
+        anthem = { tag = "type", value = "Dragonkin", p = 1 },
+        modelCam = { zoom = 0.63, camScale = 1.16, z = -0.13, rotation = 0.15 },
+        text = "Airborne. Other Dragonkin you control get +1/+0."
+    },
+    ["SWA20"] = {
+        id = "SWA20", name = "Somnus", cost = "{5}{G}{G}", cmc = 7, color = "G", type = "Creature",
+        power = 8, toughness = 8, flying = true, isMob = true, isNamed = true, isBoss = true, displayId = 7553,
+        zone = "Swamp of Sorrows", creatureType = "Dragonkin", npcId = 12900,
+        etb = { ops = { { op = "tap", to = "enemy_creatures" } } },
+        modelCam = { zoom = 0.63, camScale = 1.16, z = -0.13, rotation = 0.15 },
+        text = "Airborne. Arrival: Exhaust each enemy denizen."
+    },
 })

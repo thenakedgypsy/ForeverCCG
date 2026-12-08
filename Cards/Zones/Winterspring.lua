@@ -92,4 +92,35 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Arrival: Exhaust each enemy denizen."
     },
+    -- DRAGONKIN (Winterspring: Mazthoril's blue dragonflight)
+    ["WIN12"] = {
+        id = "WIN12", name = "Cobalt Whelp", cost = "{1}{U}", cmc = 2, color = "U", type = "Creature",
+        power = 2, toughness = 1, flying = true, isMob = true, isBoss = true, displayId = 10585,
+        zone = "Winterspring", creatureType = "Dragonkin", npcId = 10659,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
+    ["WIN13"] = {
+        id = "WIN13", name = "Spell Eater", cost = "{2}{U}", cmc = 3, color = "U", type = "Creature",
+        power = 2, toughness = 3, hexproof = true, isMob = true, isBoss = true, displayId = 10583,
+        zone = "Winterspring", creatureType = "Dragonkin", npcId = 10661,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Anti-Magic."
+    },
+    ["WIN14"] = {
+        id = "WIN14", name = "Cobalt Mageweaver", cost = "{3}{U}", cmc = 4, color = "U", type = "Creature",
+        power = 3, toughness = 3, isMob = true, isBoss = true, displayId = 8316,
+        zone = "Winterspring", creatureType = "Dragonkin", npcId = 7437,
+        etb = { target = "enemy_creature", ops = { { op = "bounce", to = "target" } } },
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Arrival: Return target enemy denizen to its owner's hand."
+    },
+    ["WIN15"] = {
+        id = "WIN15", name = "Scryer", cost = "{4}{U}{U}", cmc = 6, color = "U", type = "Creature",
+        power = 5, toughness = 5, flying = true, isMob = true, isNamed = true, isBoss = true, displayId = 6373,
+        zone = "Winterspring", creatureType = "Dragonkin", npcId = 10664,
+        etb = { ops = { { op = "draw", n = 1 } } },
+        modelCam = { zoom = 0.63, camScale = 1.16, z = -0.13, rotation = 0.15 },
+        text = "Airborne. Arrival: Draw 1."
+    },
 })

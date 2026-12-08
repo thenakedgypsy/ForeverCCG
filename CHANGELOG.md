@@ -4,6 +4,10 @@
 *   new: the campaign's first raid, Onyxia's Lair - a fight in three phases, with whelps, Deep Breath and Onyxia herself. Win Dustwallow Marsh and Blackrock Depths to open it. It rewards Marshal Reginald Windsor, and doesn't count towards the campaign prizes
 *   new: Onyxian Warder, a card dropped by Onyxia's guards
 *   new: Onyxia's eggs - any card in an Onyxia's Lair pack has a 10% chance of being one of her eggs instead. Every 10 eggs hatch into another Onyxia's Lair pack
+*   new: 22 Dragonkin to collect - Black Dragon Whelp (Redridge Mountains), Fey Dragon and Wily Fey Dragon (Stonetalon Mountains), Dreaming Whelp, Green Wyrmkin, Green Scalebane, Elder Dragonkin and Somnus (Swamp of Sorrows), Sprite Darter, Sprite Dragon and Jademir Boughguard (Feralas), Verdantine Oracle (The Hinterlands), Black Dragonspawn, Black Wyrmkin, Black Drake and Searscale Drake (Burning Steppes), Cobalt Whelp, Spell Eater, Cobalt Mageweaver and Scryer (Winterspring), Nightmare Whelp and Nightmare Wyrmkin (Sunken Temple)
+*   booster packs: any Dragonkin you defeat, card or not, has a 0.1% chance to drop an Onyxia's Lair pack
+*   collection guide: a search box - type part of a card's name, a creature type (Dragonkin) or a faction, and every zone, dungeon and Hearthstone set narrows to the cards that match
+*   card NPC tracker: an NPC whose cards you've all collected no longer shows on the minimap or world map
 *   booster packs: every pack from a final dungeon boss, the daily bonus included, now has a 5% chance of being a raid pack instead
 *   daily challenge: a better mix from 5 December. Dungeons now turn up about one day in three, instead of months of zones and then months of dungeons, and the twist is never the same two days running
 

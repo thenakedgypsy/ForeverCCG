@@ -96,4 +96,12 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Arrival: You gain 3 life. Other Redridge Mountains denizens you control get +0/+2."
     },
+    -- DRAGONKIN (Redridge Mountains). npcIds: WoW Forever's Black Dragon Whelp in Mount Hyjal
+    ["RED12"] = {
+        id = "RED12", name = "Black Dragon Whelp", cost = "{R}", cmc = 1, color = "R", type = "Creature",
+        power = 1, toughness = 1, flying = true, isMob = true, isBoss = true, displayId = 387,
+        zone = "Redridge Mountains", creatureType = "Dragonkin", npcId = 441, npcIds = { 274297 },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne."
+    },
 })

@@ -92,4 +92,36 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Vigilant. Other Burning Steppes denizens you control get +1/+1."
     },
+    -- DRAGONKIN (Burning Steppes)
+    ["BUR12"] = {
+        id = "BUR12", name = "Black Dragonspawn", cost = "{3}{R}", cmc = 4, color = "R", type = "Creature",
+        power = 3, toughness = 3, isMob = true, isBoss = true, displayId = 143,
+        zone = "Burning Steppes", creatureType = "Dragonkin", npcId = 7040,
+        etb = { ops = { { op = "token", id = "TOK05", n = 1 } } },
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Arrival: Spawn: 1 Rookery Whelp Add (1/1, Airborne)."
+    },
+    ["BUR13"] = {
+        id = "BUR13", name = "Black Wyrmkin", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
+        power = 4, toughness = 4, isMob = true, isBoss = true, displayId = 8249,
+        zone = "Burning Steppes", creatureType = "Dragonkin", npcId = 7041,
+        etb = { target = "creature_or_enemy", ops = { { op = "damage", to = "target", n = 2 } } },
+        modelCam = { zoom = 0.70, camScale = 1.08, z = -0.12, rotation = 0.15 },
+        text = "Arrival: Deal 2 damage to target denizen (yours too) or the opponent."
+    },
+    ["BUR14"] = {
+        id = "BUR14", name = "Black Drake", cost = "{4}{R}", cmc = 5, color = "R", type = "Creature",
+        power = 4, toughness = 4, flying = true, haste = true, isMob = true, isBoss = true, displayId = 6374,
+        zone = "Burning Steppes", creatureType = "Dragonkin", npcId = 7044, npcIds = { 14388 },
+        modelCam = { zoom = 0.63, camScale = 1.16, z = -0.13, rotation = 0.15 },
+        text = "Airborne. Charge."
+    },
+    ["BUR15"] = {
+        id = "BUR15", name = "Searscale Drake", cost = "{4}{R}{R}", cmc = 6, color = "R", type = "Creature",
+        power = 5, toughness = 6, flying = true, isMob = true, isBoss = true, displayId = 6377,
+        zone = "Burning Steppes", creatureType = "Dragonkin", npcId = 7046,
+        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 1 } } },
+        modelCam = { zoom = 0.63, camScale = 1.16, z = -0.13, rotation = 0.15 },
+        text = "Airborne. Arrival: Deal 1 damage to each enemy denizen."
+    },
 })

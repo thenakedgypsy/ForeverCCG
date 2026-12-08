@@ -1144,7 +1144,7 @@ end
 
 TTS.EncounterRules.ONYXIA_GROUND = {
     name = "Phase 1: The Broodmother",
-    text = "Onyxia's life is the opponent's. She starts with an Onyxian Warder on the battlefield.",
+    text = "Onyxia has 40 life, and the fight changes as she loses it. She starts with an Onyxian Warder on the battlefield.",
     onStart = function(self, enc)
         self.bossIndex = 1
         if PullFromLibraryOrHand(self, "ONY01") then
@@ -1169,7 +1169,7 @@ TTS.EncounterRules.ONYXIA_GROUND = {
 
 TTS.EncounterRules.ONYXIA_FLIGHT = {
     name = "Phase 2: Many Whelps",
-    text = "From 26 life, she takes flight: each of her turns an Onyxian Whelp joins her, and every 3rd turn her Deep Breath deals 3 damage to you and each denizen you control.",
+    text = "Once she's down to 26 life, she takes flight: each of her turns an Onyxian Whelp joins her, and every 3rd turn her Deep Breath deals 3 damage to you and each denizen you control.",
     onAITurnStart = function(self, enc)
         if self.bossIndex ~= 2 then return end
         self:PutCreatureOntoBattlefield(ONYXIA_WHELP, true, { spawned = true, source = ONYXIA })
@@ -1190,7 +1190,7 @@ TTS.EncounterRules.ONYXIA_FLIGHT = {
 
 TTS.EncounterRules.ONYXIA_LANDING = {
     name = "Phase 3: Bellowing Roar",
-    text = "From 13 life, Onyxia herself lands on the battlefield. At the start of every 2nd turn of yours, her roar Exhausts a random denizen you control. Destroying her wins the game.",
+    text = "Once she's down to 13 life, Onyxia herself lands on the battlefield. At the start of every 2nd turn of yours, her roar Exhausts a random denizen you control. Destroying her wins the game.",
     onPlayerTurnStart = function(self, enc)
         if self.bossIndex ~= 3 or (self.turn or 0) % 2 ~= 0 then return end
         local ready = {}

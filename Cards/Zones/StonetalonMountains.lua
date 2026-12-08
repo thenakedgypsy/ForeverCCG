@@ -93,4 +93,19 @@ TTS:AddCards({
         modelCam = { zoom = 0.70, camScale = 1.15, z = -0.18, rotation = 0.15 },
         text = "Ranged. Other Stonetalon Mountains denizens you control get +0/+2."
     },
+    -- DRAGONKIN (Stonetalon Mountains)
+    ["STO12"] = {
+        id = "STO12", name = "Fey Dragon", cost = "{1}{U}", cmc = 2, color = "U", type = "Creature",
+        power = 2, toughness = 1, blink = true, isMob = true, isBoss = true, displayId = 1267,
+        zone = "Stonetalon Mountains", creatureType = "Dragonkin", npcId = 4016,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Blink."
+    },
+    ["STO13"] = {
+        id = "STO13", name = "Wily Fey Dragon", cost = "{2}{U}", cmc = 3, color = "U", type = "Creature",
+        power = 2, toughness = 3, flying = true, blink = true, isMob = true, isBoss = true, displayId = 2158,
+        zone = "Stonetalon Mountains", creatureType = "Dragonkin", npcId = 4017,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Airborne. Blink."
+    },
 })

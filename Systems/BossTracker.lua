@@ -361,6 +361,8 @@ function TTS.BossTracker:RecordMobKill(card, msgKey, guid)
     -- A boss flagged packDrop (Cards\Bosses.lua) gives a booster pack for each kill that
     -- isn't grey to you (Packs.lua)
     if card.packDrop and TTS.Packs then TTS.Packs:AwardFromKill(card, guid) end
+    -- Any Dragonkin kill can give an Onyxia's Lair pack (Packs.lua); not your own death
+    if msgKey ~= "boss.deathUnlock" and TTS.Packs then TTS.Packs:RollDragonkin(card, guid) end
     TTS_KilledBosses = TTS_KilledBosses or {}
 
     local currentKills = SanitizeKillCount(TTS_KilledBosses[card.id])
@@ -503,6 +505,9 @@ function TTS.BossTracker:RecordMobKillByGUIDOrName(guid, name, dedupeSeconds)
             norm = shorter
         end
     end
+
+    -- No card for it: a Dragonkin can still give an Onyxia's Lair pack (Packs.lua)
+    if guid and not IsSecret(guid) and TTS.Packs then TTS.Packs:RollDragonkin(nil, guid) end
 end
 
 -- =========================================================================
