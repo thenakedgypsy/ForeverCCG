@@ -114,6 +114,7 @@ UI\MobTooltip.lua
 Systems\PvPRecord.lua
 Systems\Campfire.lua
 Core\Network.lua
+Core\UpdateNotice.lua
 Core\Community.lua
 UI\MinimapButton.lua
 Engine\CoreEngine.lua
@@ -140,6 +141,8 @@ UI\Keybinds.lua
 UI\DeckStats.lua
 UI\DeckBuilder.lua
 UI\DeckPicker.lua
+Core\DeckCode.lua
+UI\DeckViewer.lua
 UI\MapOverlays.lua
 UI\Board.lua
 UI\HeroChoice.lua

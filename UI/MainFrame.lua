@@ -188,6 +188,26 @@ versionLabel:SetPoint("BOTTOMRIGHT", titleBar, "BOTTOMRIGHT", -8, 6)
 versionLabel:SetJustifyH("RIGHT")
 versionLabel:SetText("v" .. tostring(TTS.VERSION or "?"))
 
+-- Once a newer version is out (UpdateNotice.lua) it says so, and a click gives the link
+local updateBtn = CreateFrame("Button", nil, M)
+updateBtn:SetAllPoints(versionLabel)
+updateBtn:SetScript("OnClick", function() TTS.UpdateNotice:ShowLink() end)
+updateBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(L("update.tipTitle"), 1, 0.82, 0)
+    GameTooltip:AddLine(L("update.tip", TTS.UpdateNotice.latest, TTS.VERSION), 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+updateBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+updateBtn:Hide()
+
+function M:UpdateVersion()
+    local latest = TTS.UpdateNotice and TTS.UpdateNotice.latest
+    if not latest then return end
+    versionLabel:SetText("|cFF40FF40" .. L("update.label", latest) .. "|r")
+    updateBtn:Show()
+end
+
 -- =========================================================================
 -- LAYOUT: three sections, one under another, full width: Collect, Build and Battle.
 -- Every button sits SIDE in from its section's edges, BTN_GAP apart, the first row under
@@ -885,35 +905,35 @@ local footer = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 footer:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -20, 14)
 footer:SetText("Tragic: The Saddening Engine  |  © 2026 the_naked_gypsy")
 
--- Join the Discord (bottom-left): a popup with the invite link selected, ready to copy
-local DISCORD_LINK = "https://discord.gg/NprE8CErwP"
+-- A popup with a link selected, ready to copy
+local shownLink = ""
 
-local function FillDiscordLink(eb)
+local function FillLink(eb)
     if not eb then return end
-    eb:SetText(DISCORD_LINK)
+    eb:SetText(shownLink)
     eb:SetFocus()
     eb:HighlightText()
 end
 
-local function DiscordEditBox(dialog)
+local function LinkEditBox(dialog)
     return dialog and (dialog.editBox or dialog.EditBox or (dialog.GetEditBox and dialog:GetEditBox()))
 end
 
 -- (The addon's own dialog: UI\Dialog.lua)
-TTS.Dialog:Register("TTS_DISCORD_LINK", {
-    text = "",
+TTS.Dialog:Register("TTS_LINK", {
+    text = "%s",
     button1 = OKAY or "Okay",
     hasEditBox = true,
     editBoxWidth = 260,
     OnShow = function(self)
-        local eb = DiscordEditBox(self)
-        FillDiscordLink(eb)
+        local eb = LinkEditBox(self)
+        FillLink(eb)
         -- Some clients clear the box after OnShow: fill it again next frame
-        TTS:SafeAfter(0, function() FillDiscordLink(eb) end)
+        TTS:SafeAfter(0, function() FillLink(eb) end)
     end,
     -- Read-only: typing puts the link back
     EditBoxOnTextChanged = function(self, userInput)
-        if userInput and self:GetText() ~= DISCORD_LINK then FillDiscordLink(self) end
+        if userInput and self:GetText() ~= shownLink then FillLink(self) end
     end,
     EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
     EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
@@ -923,11 +943,17 @@ TTS.Dialog:Register("TTS_DISCORD_LINK", {
     preferredIndex = 3,
 })
 
+function M:ShowLink(text, link)
+    shownLink = link
+    TTS.Dialog:Popup("TTS_LINK", text)
+end
+
+-- Join the Discord (bottom-left)
+local DISCORD_LINK = "https://discord.gg/NprE8CErwP"
 local discordBtn = CreatePanelButton(nil, content, 72, 16, "main.discord")
 discordBtn:SetPoint("BOTTOMLEFT", content, "BOTTOMLEFT", 18, 12)
 discordBtn:SetScript("OnClick", function()
-    StaticPopupDialogs["TTS_DISCORD_LINK"].text = L("main.discordPopup")
-    TTS.Dialog:Popup("TTS_DISCORD_LINK")
+    M:ShowLink(L("main.discordPopup"), DISCORD_LINK)
 end)
 
 -- Shrinks the footer text until it fits between the Discord button and the right edge
