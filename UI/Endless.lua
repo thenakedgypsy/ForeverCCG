@@ -51,7 +51,7 @@ TTS.EndlessFrame = F
 F:SetSize(WIN_W, WIN_H)
 F:SetPoint("CENTER")
 F:SetClampedToScreen(true)
-F:SetFrameStrata("DIALOG")
+TTS.SetLayer(F, "DIALOG")
 F:SetToplevel(true)
 F:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -194,7 +194,7 @@ local function ShowPreview(cardId)
     if not card or not TTS.CreateCardFrame then return end
     if not preview then
         preview = TTS.CreateCardFrame(F, TTS.PREVIEW_W, TTS.PREVIEW_H)
-        preview:SetFrameStrata("DIALOG")
+        TTS.SetLayer(preview, "DIALOG")
         preview:SetFrameLevel(F:GetFrameLevel() + 40)
         preview:SetClampedToScreen(true)
         preview:EnableMouse(false)

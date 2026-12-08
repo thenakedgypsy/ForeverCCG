@@ -75,6 +75,7 @@ TTS.GetPlayerFullName = GetPlayerFullName
 -- =========================================================================
 local F = CreateFrame("Frame", "TTS_WaitingRoomFrame", UIParent, backdropTemplate)
 WR.frame = F
+TTS.SetLayer(F, "MEDIUM")
 F:SetSize(520, 690)
 F:SetPoint("CENTER", 50, 0)
 F:SetBackdrop({

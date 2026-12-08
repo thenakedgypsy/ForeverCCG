@@ -321,6 +321,7 @@ LAYOUT.COL_GAP  = 8
 -- =========================================================================
 local D = CreateFrame("Frame", "TTS_DeckBuilderFrame", UIParent)
 TTS.DeckBuilderFrame = D
+TTS.SetLayer(D, "MEDIUM")
 D:SetSize(LAYOUT.WIN_W, LAYOUT.WIN_H)
 D:SetPoint("CENTER")
 D:SetClampedToScreen(true)
@@ -822,7 +823,7 @@ local previewCard = nil
 local function BuildStandaloneCardPreview(parent, sizeX, sizeY, name)
     local f = CreateFrame("Frame", name, parent)
     f:SetSize(sizeX, sizeY)
-    f:SetFrameStrata("DIALOG")
+    TTS.SetLayer(f, "DIALOG")
     f:SetFrameLevel((parent:GetFrameLevel() or 10) + 10)
 
     f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -1021,7 +1022,7 @@ local function EnsurePreviewFrame()
     previewCard = CreateCardDesign(D, LAYOUT.PREVIEW_W, LAYOUT.PREVIEW_H, "TTS_DeckBuilder_PreviewCard")
 
     previewCard:SetSize(LAYOUT.PREVIEW_W, LAYOUT.PREVIEW_H)
-    previewCard:SetFrameStrata("DIALOG")
+    TTS.SetLayer(previewCard, "DIALOG")
     previewCard:SetFrameLevel((D:GetFrameLevel() or 10) + 40)
     previewCard:SetClampedToScreen(true)
     previewCard:EnableMouse(false)
@@ -1055,7 +1056,7 @@ function D:UpdateAddPreviews(f, card)
         if not a then
             a = CreateCardDesign(f, size.w, size.h, nil)
             a:SetSize(size.w, size.h)
-            a:SetFrameStrata("DIALOG")
+            TTS.SetLayer(a, "DIALOG")
             a:SetFrameLevel((f:GetFrameLevel() or 10) + 1)
             a:EnableMouse(false)
             a.addLabel = a.overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1160,7 +1161,7 @@ local openMenu = nil
 
 local menuBlocker = CreateFrame("Button", nil, D)
 menuBlocker:SetAllPoints(D)
-menuBlocker:SetFrameStrata("FULLSCREEN_DIALOG")
+TTS.SetLayer(menuBlocker, "FULLSCREEN_DIALOG")
 menuBlocker:SetFrameLevel(1)
 menuBlocker:RegisterForClicks("AnyUp")
 menuBlocker:Hide()
@@ -1217,7 +1218,7 @@ local function CreateDropdown(parent, width, allText, cfg)
 
     local function BuildMenu()
         menu = CreateFrame("Frame", nil, D)
-        menu:SetFrameStrata("FULLSCREEN_DIALOG")
+        TTS.SetLayer(menu, "FULLSCREEN_DIALOG")
         menu:SetFrameLevel(10)
         menu:EnableMouse(true)
         Skin(menu, STYLE.menuBg, STYLE.menuBorder)
@@ -1576,7 +1577,7 @@ local function CreateTile(index)
     card:SetSize(LAYOUT.CARD_W, LAYOUT.CARD_H)
     card:ClearAllPoints()
     card:SetPoint("TOP", t, "TOP", 0, -LAYOUT.CARD_TOP)
-    card:SetFrameStrata(D:GetFrameStrata())
+    TTS.SetLayer(card, "MEDIUM")   -- (the builder's own layer)
     card:EnableMouse(false)
     if card.model then card.model:EnableMouse(false) end
     if card.overlay then card.overlay:EnableMouse(false) end

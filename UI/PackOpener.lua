@@ -46,6 +46,7 @@ local CARD_Y                          -- the middle of the row of cards (set in 
 
 local GOLD = "|cFFFFD200"
 local GOLD_RGB = { 1.00, 0.82, 0.00 }
+local EGG_ICON = "Interface\\AddOns\\ForeverCCG\\Textures\\Symbols\\egg.png"
 
 local F, UI
 local selected = "dungeon"
@@ -53,6 +54,9 @@ local state = "idle"                  -- idle, opening, dealing, revealing, done
 local contents                        -- this pack's cards (Packs:Roll)
 local slots = {}
 local quiet = false                   -- fast-forwarding: no sounds
+-- Onyxia's eggs while a pack is turned over: the count before it opened, the eggs flipped
+-- so far, and the count the header's tracker shows (nil: the saved count, P:EggCount)
+local eggBefore, eggFlipped, eggShown = 0, 0, nil
 
 local function Sound(name)
     if not quiet and TTS.Sound and TTS.Sound.PlayUI then TTS.Sound:PlayUI(name) end
@@ -153,7 +157,15 @@ local function ShowSlotLabel(s)
     local entry = s.entry
     if not entry then s.label:SetText("") s.sub:SetText("") return end
     local kind = L("packs.kind." .. entry.kind)
-    if s.faceUp then
+    if s.faceUp and entry.egg then
+        -- An egg: how many towards the next pack, or the pack it just gave
+        local per = P.BY_KEY[selected] and P.BY_KEY[selected].egg and P.BY_KEY[selected].egg.per or 10
+        s.label:SetText(kind)
+        s.label:SetTextColor(GOLD_RGB[1], GOLD_RGB[2], GOLD_RGB[3])
+        -- (counted in the order they're turned over: Flip sets s.eggNow / s.eggHatched)
+        s.sub:SetText(s.eggHatched and ("|cFF33DD33" .. L("packs.eggPack") .. "|r")
+            or L("packs.eggCount", s.eggNow or 0, per))
+    elseif s.faceUp then
         local c = SlotColor(entry)
         s.label:SetText(entry.foil and (kind .. " - " .. L("packs.foil")) or kind)
         s.label:SetTextColor(c[1], c[2], c[3])
@@ -166,8 +178,9 @@ local function ShowSlotLabel(s)
             s.sub:SetText(max == 4 and L("packs.copies", math.min(owned, 4)) or L("link.ownedOf", math.min(owned, max), max))
         end
     elseif entry.guaranteed then
-        -- (face down: gold, so the label doesn't give the card's colour away)
-        s.label:SetText(kind)
+        -- Face down: always "Dungeon", in gold, so the label gives away neither the card's
+        -- colour nor its kind (an Onyxia pack's Dragonkin come from anywhere, or are eggs)
+        s.label:SetText(L("packs.kind.dungeon"))
         s.label:SetTextColor(GOLD_RGB[1], GOLD_RGB[2], GOLD_RGB[3])
         s.sub:SetText(L("packs.guaranteed"))
     else
@@ -176,11 +189,92 @@ local function ShowSlotLabel(s)
     end
 end
 
+-- =========================================================================
+-- ANTICIPATION GLOW
+-- A face-down card glows as it's hovered, in its tier's colour, pulsing harder the better
+-- it is: zone green, rare or dungeon blue, raid purple (eggs too), Onyxia (a chase card) orange.
+-- Foils aren't hinted at: they show when turned over.
+-- =========================================================================
+local TIERS = {
+    zone  = { 0.12, 1.00, 0.00, low = 0.45, high = 0.80, speed = 2.5 },   -- green
+    blue  = { 0.00, 0.44, 0.87, low = 0.50, high = 0.90, speed = 3.5 },   -- rare or dungeon
+    raid  = { 0.64, 0.21, 0.93, low = 0.55, high = 0.95, speed = 4.5 },   -- purple
+    chase = { 1.00, 0.50, 0.00, low = 0.65, high = 1.00, speed = 8.0 },   -- orange (Onyxia)
+}
+
+local function KindTier(kind)
+    if kind == "raid" then return TIERS.raid end
+    if kind == "dungeon" then return TIERS.blue end
+    return TIERS.zone
+end
+
+local function SlotTier(entry)
+    if entry.egg then return TIERS.raid end   -- (Onyxia's: a raid find)
+    local card = entry.card
+    if P:IsChaseCard(selected, card) then return TIERS.chase end
+    if entry.kind == "zone" and (card.rareSpawn or card.isNamed) then return TIERS.blue end
+    return KindTier(entry.kind)
+end
+
+local function PulseGlow(s, elapsed)
+    local tier = s.tier
+    if not tier then return end
+    s.pulseT = (s.pulseT or 0) + elapsed
+    local wave = 0.5 + 0.5 * math.sin(s.pulseT * tier.speed)
+    s.glow:SetAlpha(tier.low + (tier.high - tier.low) * wave)
+end
+
+local function StartAnticipation(s)
+    local tier = s.entry and SlotTier(s.entry) or TIERS.zone
+    s.tier, s.pulseT = tier, 0
+    s.glow:SetVertexColor(tier[1], tier[2], tier[3])
+    s.glow:SetAlpha(tier.low)
+    s.glow:Show()
+    s:SetScript("OnUpdate", PulseGlow)
+end
+
+local function StopAnticipation(s)
+    s:SetScript("OnUpdate", nil)
+    s.tier = nil
+end
+
+-- =========================================================================
+-- EGG TRACKER (the header's row of eggs: Build makes F.eggs)
+-- =========================================================================
+-- (eggShown, eggBefore, eggFlipped: declared with the window state, above)
+
+local function RefreshEggs()
+    local t = P.BY_KEY[selected]
+    local per = t and t.egg and t.egg.per
+    F.eggs:SetShown(per ~= nil)
+    if not per then return end
+    local have = eggShown or P:EggCount(selected)
+    local size = F.eggs:GetHeight()
+    for i = 1, per do
+        local icon = F.eggs.icons[i]
+        if not icon then
+            icon = F.eggs:CreateTexture(nil, "OVERLAY")
+            icon:SetSize(size, size)
+            icon:SetTexture(EGG_ICON)
+            F.eggs.icons[i] = icon
+        end
+        icon:ClearAllPoints()
+        icon:SetPoint("LEFT", F.eggs, "LEFT", (i - 1) * (size + 2), 0)
+        local lit = i <= have
+        icon:SetDesaturated(not lit)
+        icon:SetAlpha(lit and 1 or 0.3)
+        icon:Show()
+    end
+    for i = per + 1, #F.eggs.icons do F.eggs.icons[i]:Hide() end
+    F.eggs:SetWidth(per * (size + 2))
+end
+
 local function UpdateButtons() end   -- (defined below)
 
 local function Flip(s)
     if s.faceUp or s.flipping or state ~= "revealing" then return end
     s.flipping = true
+    StopAnticipation(s)
     s.glow:Hide()
     PlaceSlot(s, s.x, s.y, 1)
     Sound("deckCard")
@@ -192,6 +286,17 @@ local function Flip(s)
         TTS.Dialog:SendEmote(L("emote.packFoil", tag, P:Name(selected)), nil, "cards")
         TTS.Dialog:DoEmote("CHEER", 0.5, "cards")
     end
+    -- The guild's shout-out (UI\CardToast.lua): a foil, Onyxia (a chase card), or the first
+    -- copy of a rare (a boss, rare spawn or named denizen). Sent as it turns over, so the
+    -- guild never hears of a card before its finder sees it.
+    local e = s.entry
+    if not e.egg and TTS.CardToast and TTS.CardToast.ShoutPack then
+        local card = e.card
+        local rare = card.isBoss or card.rareSpawn or card.isNamed
+        if e.foil or P:IsChaseCard(selected, card) or (rare and (e.ownedBefore or 0) == 0) then
+            TTS.CardToast:ShoutPack(card, e.foil, selected)
+        end
+    end
     -- Turns edge on, then the face pops up with a flash in the card's colour
     Tween(0.13, function(p)
         SetBackWidth(s, 1 - p * p)
@@ -201,6 +306,16 @@ local function Flip(s)
         s.face:SetAlpha(1)
         s.faceUp = true
         ShowSlotLabel(s)
+        -- An egg lights the next one in the header (a full set: they all go dark again)
+        if s.entry.egg then
+            local per = P.BY_KEY[selected].egg.per
+            eggFlipped = eggFlipped + 1
+            local n = eggBefore + eggFlipped
+            s.eggNow, s.eggHatched = n % per, n % per == 0
+            eggShown = s.eggNow
+            ShowSlotLabel(s)
+            RefreshEggs()
+        end
         local c = SlotColor(s.entry)
         s.flash:SetVertexColor(c[1], c[2], c[3])
         s.flash:SetAlpha(0.6)
@@ -274,15 +389,14 @@ local function MakeSlot(i)
 
     s:SetScript("OnEnter", function(self)
         if state == "revealing" and not self.faceUp and not self.flipping then
-            self.glow:SetVertexColor(1, 0.82, 0)
-            self.glow:SetAlpha(0.9)
-            self.glow:Show()
+            StartAnticipation(self)
             PlaceSlot(self, self.x, self.y + 6, 1)
             SetBackWidth(self, 1)
         end
     end)
     s:SetScript("OnLeave", function(self)
         if not self.faceUp and not self.flipping then
+            StopAnticipation(self)
             self.glow:Hide()
             if state == "revealing" then
                 PlaceSlot(self, self.x, self.y, 1)
@@ -299,6 +413,8 @@ local function ResetSlots()
     for _, s in ipairs(slots) do
         s:Hide()
         s.entry, s.faceUp, s.flipping = nil, false, false
+        s.eggNow, s.eggHatched = nil, nil
+        StopAnticipation(s)
         s.face:Hide()
         s.face:SetScale(1)
         s.back:Show()
@@ -353,9 +469,11 @@ local function StartOpening(key)
     local t = P.BY_KEY[key]
     if not t or state == "opening" or state == "dealing" then return end
     FinishTweens()
+    local before = P:EggCount(key)
     local got = P:Open(key)
     if not got then return end
     selected, contents = key, got
+    eggBefore, eggFlipped, eggShown = before, 0, before   -- (the header lights eggs as they turn over)
     ResetSlots()
     state = "opening"
     Refresh()
@@ -383,6 +501,7 @@ local function Reset()
     FinishTweens()
     ResetSlots()
     state, contents = "idle", nil
+    eggShown = nil
     PackArt(P.BY_KEY[selected], false)
     PlacePack(0, 0)
     F.burst:Hide()
@@ -429,39 +548,44 @@ Refresh = function()
 
     local t = P.BY_KEY[selected]
     F.infoName:SetText(P:Name(selected))
+    RefreshEggs()
     local lines = {}
     if t.disabled then
+        -- Coming soon: nothing more to say about it yet
         lines[#lines + 1] = "|cFFFF6060" .. L("packs.disabledInfo") .. "|r"
-        lines[#lines + 1] = ""
-    end
-    if t.raid then
+    elseif t.raid then
         local raidName = Loc:Term("zone", t.raid)
         lines[#lines + 1] = L("packs.dropsFrom.raid", raidName)
-        if not t.disabled then
-            lines[#lines + 1] = L("packs.dropsFrom.dungeonRaid", P.RAID_PACK_CHANCE * 100 + 0.5)
-        end
+        lines[#lines + 1] = L("packs.dropsFrom.dungeonRaid", P.RAID_PACK_CHANCE * 100 + 0.5)
         lines[#lines + 1] = ""
         if t.guaranteedType then
             lines[#lines + 1] = L("packs.contents.type", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS, Loc:Term("creatureType", t.guaranteedType))
         else
             lines[#lines + 1] = L("packs.contents.raid", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS, raidName)
         end
-        -- The chase card: its chance in the next pack, which grows with every one without it
-        local chance, card, asFoil = P:ChaseChance(selected)
+        -- Eggs: the chance of one (how many the player has is the header's tracker)
+        if t.egg then
+            lines[#lines + 1] = "|T" .. EGG_ICON .. ":14:14|t " .. L("packs.eggs", t.egg.chance * 100 + 0.5, t.egg.per)
+        end
+        -- The chase cards: how many are left to find, and the chance of one in the next pack,
+        -- which grows with every one without
+        local chance, cards, asFoil = P:ChaseChance(selected)
         if chance then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = "|cFFFF8040" .. L(asFoil and "packs.chaseFoil" or "packs.chase", TTS:CardName(card),
-                ("%.1f"):format(chance)) .. "|r"
+            lines[#lines + 1] = "|cFFFF8040" .. L(asFoil and "packs.chaseFoil" or "packs.chase", TTS:CardName(cards[1]),
+                #cards, ("%.1f"):format(chance)) .. "|r"
         end
     else
         lines[#lines + 1] = L("packs.dropsFrom.dungeon")
         lines[#lines + 1] = ""
         lines[#lines + 1] = L("packs.contents.dungeon", P.RANDOM_SLOTS, P.GUARANTEED_SLOTS)
     end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "|cFFFF80FF" .. L("packs.foilOdds", (P.FOIL_CHANCE[1] or 0) * 100 + 0.5,
-        (P.FOIL_CHANCE[2] or 0) * 100 + 0.5) .. "|r"
-    lines[#lines + 1] = "|cFFFF80FF" .. L("packs.foilOddsRandom", (P.RANDOM_FOIL_CHANCE or 0) * 100 + 0.5) .. "|r"
+    if not t.disabled then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "|cFFFF80FF" .. L("packs.foilOdds", (P.FOIL_CHANCE[1] or 0) * 100 + 0.5,
+            (P.FOIL_CHANCE[2] or 0) * 100 + 0.5) .. "|r"
+        lines[#lines + 1] = "|cFFFF80FF" .. L("packs.foilOddsRandom", (P.RANDOM_FOIL_CHANCE or 0) * 100 + 0.5) .. "|r"
+    end
     if not P.GRANTS_CARDS then
         lines[#lines + 1] = ""
         lines[#lines + 1] = "|cFFFF8040" .. L("packs.preview") .. "|r"
@@ -504,7 +628,7 @@ local function MakePackRow(parent, t, i, w)
     b.text:SetPoint("RIGHT", b.count, "LEFT", -6, 0)
     b.text:SetJustifyH("LEFT")
     b.text:SetText(P:Name(t.key))
-    -- A kind that can't be opened yet (Packs.lua P.TYPES disabled): greyed, "Currently disabled"
+    -- A kind that can't be opened yet (Packs.lua P.TYPES disabled): greyed, "Coming soon"
     -- under its name, its count still shown (they drop and are kept)
     if P:IsDisabled(t.key) then
         icon:SetDesaturated(true)
@@ -534,7 +658,7 @@ local function Build()
     F:SetPoint("CENTER")
     F:SetClampedToScreen(true)
     UI.Skin(F, UI.STYLE.windowBg, UI.STYLE.windowBorder, "dialog")
-    F:SetFrameStrata("DIALOG")
+    TTS.SetLayer(F, "DIALOG")
     F:SetToplevel(true)
     F:EnableMouse(true)
     F:SetMovable(true)
@@ -606,9 +730,34 @@ local function Build()
     F.infoText = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     F.infoText:SetPoint("TOPLEFT", F.owned, "BOTTOMLEFT", 0, -10)
     F.infoText:SetPoint("RIGHT", -12, 0)
+    F.infoText:SetPoint("BOTTOM", 0, 10)   -- (kept inside the box: anything longer is cut off)
     F.infoText:SetJustifyH("LEFT")
     F.infoText:SetJustifyV("TOP")
-    F.infoText:SetSpacing(2)
+    F.infoText:SetSpacing(1)
+    F.infoText:SetWordWrap(true)
+
+    -- Top: Onyxia's eggs towards the next pack (a pack with P.TYPES egg), in the header
+    -- bar left of the close button: one icon for each, lit as they're found. While a pack
+    -- is turned over it counts the eggs flipped so far (eggShown), so it gives none away.
+    local EGG_SIZE = 24
+    F.eggs = CreateFrame("Frame", nil, F)
+    F.eggs:SetSize(10 * (EGG_SIZE + 2), EGG_SIZE)
+    F.eggs:SetPoint("RIGHT", bar, "RIGHT", -34, 0)
+    F.eggs:SetFrameLevel(F:GetFrameLevel() + 30)
+    F.eggs.icons = {}
+    F.eggs:EnableMouse(true)
+    F.eggs:SetScript("OnEnter", function(self)
+        local t = P.BY_KEY[selected]
+        if not (t and t.egg) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L("packs.eggTracker"))
+        GameTooltip:AddLine(L("packs.eggTrackerTip", t.egg.per), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    F.eggs:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    F.eggs.label = F.eggs:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    F.eggs.label:SetPoint("RIGHT", F.eggs, "LEFT", -6, 0)
+    F.eggs.label:SetText(L("packs.eggTracker"))
 
     -- Middle: the pack (click it, or the button, to open it)
     F.burst = F:CreateTexture(nil, "BORDER")

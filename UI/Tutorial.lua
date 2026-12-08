@@ -114,7 +114,7 @@ local backdropTemplate = BackdropTemplateMixin and "BackdropTemplate" or nil
 local C = CreateFrame("Frame", "TTS_TutorialCoach", UIParent, backdropTemplate)
 T.frame = C
 C:SetSize(440, 110)
-C:SetFrameStrata("DIALOG")
+TTS.SetLayer(C, "DIALOG")
 C:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",

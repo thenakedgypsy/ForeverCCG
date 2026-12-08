@@ -162,7 +162,7 @@ local MOUSE = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON
 
 local F = CreateFrame("Frame", "TTS_KeybindFrame", UIParent, backdropTemplate)
 K.frame = F
-F:SetFrameStrata("DIALOG")
+TTS.SetLayer(F, "DIALOG")
 F:SetToplevel(true)
 F:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",

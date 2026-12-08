@@ -412,7 +412,7 @@ function FX:Layer(f)
     if m then return m end
     m = CreateFrame("PlayerModel", nil, f)
     m:EnableMouse(false)
-    m:SetFrameStrata("HIGH")
+    TTS.SetLayer(m, "HIGH")
     m:SetFrameLevel(f:GetFrameLevel() + 5)   -- (kept there by Board.lua's SyncFrameLevels)
     m:Hide()
     if m.HasScript and m:HasScript("OnModelLoaded") then
@@ -505,7 +505,7 @@ function FX:ShowRaised(f, kit, on)
     if m then return end
     m = CreateFrame("PlayerModel", nil, f)
     m:EnableMouse(false)
-    m:SetFrameStrata("HIGH")
+    TTS.SetLayer(m, "HIGH")
     m:SetFrameLevel(f:GetFrameLevel() + 5)
     f.fxRaised[kit] = m
     local place = FX.KIT_PLACE[kit]

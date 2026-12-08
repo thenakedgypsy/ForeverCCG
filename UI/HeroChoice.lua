@@ -38,7 +38,7 @@ local F = CreateFrame("Frame", "TTS_HeroChoice", UIParent, backdropTemplate)
 HC.frame = F
 F:SetSize(W, H)
 F:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
-F:SetFrameStrata("FULLSCREEN_DIALOG")
+TTS.SetLayer(F, "FULLSCREEN_DIALOG")
 F:SetToplevel(true)
 F:SetClampedToScreen(true)
 F:EnableMouse(true)

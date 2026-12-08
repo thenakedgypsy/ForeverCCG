@@ -32,7 +32,7 @@ function UI.Window(globalName, width, height, title)
         tile = true, tileSize = 32, edgeSize = 32,
         insets = { left = 11, right = 12, top = 12, bottom = 11 }
     })
-    F:SetFrameStrata("DIALOG")
+    TTS.SetLayer(F, "DIALOG")
     F:EnableMouse(true)
     F:SetMovable(true)
     F:RegisterForDrag("LeftButton")
@@ -138,13 +138,13 @@ local function MenuFrame()
     if menu then return menu end
     catcher = CreateFrame("Button", nil, UIParent)
     catcher:SetAllPoints(UIParent)
-    catcher:SetFrameStrata("FULLSCREEN")
+    TTS.SetLayer(catcher, "FULLSCREEN")
     catcher:RegisterForClicks("AnyUp")
     catcher:SetScript("OnClick", CloseMenu)
     catcher:Hide()
 
     menu = CreateFrame("Frame", nil, UIParent, backdropTemplate)
-    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    TTS.SetLayer(menu, "FULLSCREEN_DIALOG")
     menu:SetBackdrop({
         bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",

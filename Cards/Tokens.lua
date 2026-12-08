@@ -158,4 +158,13 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Airborne."
     },
+    -- Onyxia's Lair packs (Systems\Packs.lua P.TYPES egg): never played or collected, only
+    -- shown in the pack window. No power or toughness, so its face shows none; no displayId,
+    -- so its face shows its art (Textures\Symbols\egg.png) instead of a model.
+    ["TOK20"] = {
+        id = "TOK20", name = "Onyxia's Egg", cost = "", cmc = 0, color = "B", type = "Creature",
+        isToken = true, isPackEgg = true, art = "Interface\\AddOns\\ForeverCCG\\Textures\\Symbols\\egg.png",
+        creatureType = "Dragonkin",
+        text = "Every 10 you find hatch into an Onyxia's Lair booster pack."
+    },
 })

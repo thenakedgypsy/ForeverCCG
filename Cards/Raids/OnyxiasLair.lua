@@ -8,7 +8,8 @@
 ]]
 -- =========================================================================
 -- RAID: ONYXIA'S LAIR
--- Onyxia herself is BOSS36 (Cards\Bosses.lua) and comes only from her booster packs. Her whelps
+-- Onyxia herself is BOSS36-BOSS40, one of each colour (Cards\Bosses.lua), and comes only from
+-- her booster packs. Her whelps
 -- are Adds (TOK19, Cards\Tokens.lua): the fight spawns far too many for them to drop cards.
 -- =========================================================================
 TTS:AddCards({

@@ -26,7 +26,9 @@ local L = TTS.L
 -- GUILD SHOUT-OUTS
 -- A foil, or the first copy of a boss card, is told to the guild (CARD_SHOUT:<id>:<F|C>,
 -- Core\Network.lua's BroadcastGuild): guildmates with the add-on see a chat line with the
--- card's link. Sending and showing both follow the guildShouts option.
+-- card's link. A booster pack pull adds the pack (CARD_SHOUT:<id>:<F|C>:<pack key>, ShoutPack):
+-- a foil, Onyxia, or a rare's first copy, sent as it's turned over (UI\PackOpener.lua).
+-- Sending and showing both follow the guildShouts option.
 -- =========================================================================
 local T = {}
 TTS.CardToast = T
@@ -450,18 +452,33 @@ function T:Shout(card, foil)
     TTS.Net:BroadcastGuild("CARD_SHOUT:" .. card.id .. ":" .. (foil and "F" or "C"))
 end
 
--- CARD_SHOUT:<id>:<F|C> from a guildmate (Core\Network.lua)
+-- A booster pack pull, as it's turned over (UI\PackOpener.lua): a foil, a chase card (Onyxia)
+-- or a rare's first copy. CARD_SHOUT:<id>:<F|C>:<pack key>: builds before 1.5 read only
+-- the two-field form, so they skip these.
+function T:ShoutPack(card, foil, packKey)
+    if not (card and packKey and Opt("guildShouts") and TTS.Net and TTS.Net.BroadcastGuild) then return end
+    TTS.Net:BroadcastGuild("CARD_SHOUT:" .. card.id .. ":" .. (foil and "F" or "C") .. ":" .. packKey)
+end
+
+-- CARD_SHOUT:<id>:<F|C>[:<pack key>] from a guildmate (Core\Network.lua)
 function T:OnShout(message, sender)
     if not Opt("guildShouts") then return end
-    local id, kind = message:match("^CARD_SHOUT:([%w_]+):([FC])$")
+    local id, kind, pack = message:match("^CARD_SHOUT:([%w_]+):([FC]):?([%w_]*)$")
     local card = id and TTS.Cards and TTS.Cards[id]
     if not (card and sender and sender ~= "") then return end
-    local key = sender .. ":" .. id .. ":" .. kind
+    local key = sender .. ":" .. id .. ":" .. kind .. ":" .. pack
     local now = GetTime()
     if shoutsSeen[key] and now - shoutsSeen[key] < SHOUT_DEDUPE then return end
     shoutsSeen[key] = now
     local who = "|cFF40FF40" .. (Ambiguate and Ambiguate(sender, "none") or sender) .. "|r"
     local link = TTS.CardLink and TTS:CardLink(id, kind == "F") or TTS:CardName(card)
+    local P = TTS.Packs
+    if pack ~= "" and P and P.BY_KEY[pack] then
+        local msg = (P:IsChaseCard(pack, card) and "toast.shoutPackChase")
+            or (kind == "F" and "toast.shoutPackFoil") or "toast.shoutPackRare"
+        DEFAULT_CHAT_FRAME:AddMessage(L(msg, who, link, P:Name(pack)))
+        return
+    end
     DEFAULT_CHAT_FRAME:AddMessage(L(kind == "F" and "toast.shoutFoil" or "toast.shoutBoss", who, link))
 end
 

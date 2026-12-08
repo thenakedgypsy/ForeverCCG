@@ -157,6 +157,10 @@ TTS.CreatureSounds = {
     ["BOSS34"] = { aggro = 353457 }, -- Varrox Bleakhoof
     ["BOSS35"] = { aggro = 349248, death = 349250 }, -- Nanaya
     ["BOSS36"] = { aggro = 3525, death = 3523 }, -- Onyxia
+    ["BOSS37"] = { aggro = 3525, death = 3523 }, -- Onyxia (red)
+    ["BOSS38"] = { aggro = 3525, death = 3523 }, -- Onyxia (white)
+    ["BOSS39"] = { aggro = 3525, death = 3523 }, -- Onyxia (blue)
+    ["BOSS40"] = { aggro = 3525, death = 3523 }, -- Onyxia (green)
     ["ONY01"] = { aggro = 367, death = 369 }, -- Onyxian Warder
     ["ONY02"] = { aggro = 1263, death = 2944 }, -- Marshal Reginald Windsor
     ["BRD01"] = { death = 2932 }, -- Anvilrage Guardsman

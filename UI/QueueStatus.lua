@@ -22,7 +22,7 @@ local F = CreateFrame("Frame", "TTS_QueueStatusFrame", UIParent, backdropTemplat
 S.frame = F
 F:SetSize(240, 56)
 F:SetPoint("TOP", UIParent, "TOP", 0, -140)
-F:SetFrameStrata("MEDIUM")
+TTS.SetLayer(F, "MEDIUM")
 F:SetClampedToScreen(true)
 F:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",

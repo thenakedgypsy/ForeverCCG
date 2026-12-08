@@ -24,7 +24,7 @@ TTS.RulesFrame = R
 local NAV_W = 168
 R:SetSize(820, 640)
 R:SetPoint("CENTER")
-R:SetFrameStrata("DIALOG")
+TTS.SetLayer(R, "DIALOG")
 R:SetToplevel(true)
 -- Same look as the Deckbuilder: dialog window, dark title strip, tooltip-bordered panel
 R:SetBackdrop({
@@ -196,7 +196,7 @@ local function ShowRulesPreview(cardId)
     if not TTS.CreateCardFrame then return end
     if not previewCard then
         previewCard = TTS.CreateCardFrame(R, PREVIEW_W, PREVIEW_H)
-        previewCard:SetFrameStrata("DIALOG")
+        TTS.SetLayer(previewCard, "DIALOG")
         previewCard:SetFrameLevel((R:GetFrameLevel() or 10) + 40)
         previewCard:SetClampedToScreen(true)
         previewCard:EnableMouse(false)

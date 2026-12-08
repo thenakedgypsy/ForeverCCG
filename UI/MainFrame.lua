@@ -13,6 +13,7 @@ local Loc = TTS.Locale
 local backdropTemplate = BackdropTemplateMixin and "BackdropTemplate" or nil
 TTS.MainFrame = CreateFrame("Frame", "TTS_MainDialog", UIParent, backdropTemplate)
 local M = TTS.MainFrame
+TTS.SetLayer(M, "MEDIUM")
 
 -- =========================================================================
 -- STYLE (matches the Deckbuilder: dialog window, dark title strip with a gold
@@ -304,7 +305,7 @@ local function CreateSubWindow(name, titleKey, rows, extraH)
     local sectionH = -FIRST_Y + rows * BTN_H + (rows - 1) * BTN_GAP + (extraH or 0) + 10
     w:SetSize(SUB_W, -SUB_TOP + sectionH + 40)
     w:SetPoint("CENTER")
-    w:SetFrameStrata("DIALOG")
+    TTS.SetLayer(w, "DIALOG")
     w:SetToplevel(true)
     w:SetClampedToScreen(true)
     w:SetBackdrop({

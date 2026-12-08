@@ -146,12 +146,13 @@ end
 --   Common:   zone denizens (the packs' zone pool) and class spells
 --   Uncommon: dungeon denizens (the packs' dungeon pool)
 --   Rare:     solo reward cards (not Settlements) and boss cards
--- Never: prizes, the beta card, heroes, Adds, Settlements, profession cards, raid cards,
+-- Never: prizes, the beta card, heroes, Adds, Settlements, profession cards, raid cards
+-- (Onyxia among them, and any packOnly card: only from its booster packs),
 -- campaign prizes.
 -- =========================================================================
 local function Excluded(card)
     if not card then return true end
-    if card.isPrize or card.isBeta or card.isHero or card.isToken or card.isProfession or card.campaignPrize
+    if card.isPrize or card.isBeta or card.isHero or card.isToken or card.isProfession or card.campaignPrize or card.packOnly
         or card.type == "Settlement" or card.type == "Land" or card.unlockOnDeath or card.critterUnlock then
         return true
     end

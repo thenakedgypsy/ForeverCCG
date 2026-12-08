@@ -29,7 +29,7 @@ TTS.DailyPanel = F
 F:SetSize(WIN_W, WIN_H)
 F:SetPoint("CENTER")
 F:SetClampedToScreen(true)
-F:SetFrameStrata("DIALOG")
+TTS.SetLayer(F, "DIALOG")
 F:SetToplevel(true)
 F:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",

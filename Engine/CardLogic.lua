@@ -1419,10 +1419,23 @@ function E:HasCopyOnField(cardId, isRemote, except)
     return nil
 end
 
+-- A Unique card's copy on a side's battlefield: the same card, or one of its uniqueGroup
+-- (Onyxia's five colours are one Unique denizen)
+function E:FindUniqueCopy(cardId, isRemote, except)
+    local card = TTS.Cards[cardId]
+    local group = card and card.uniqueGroup
+    if not group then return self:HasCopyOnField(cardId, isRemote, except) end
+    for _, p in ipairs((isRemote and self.remoteState or self.localState).field) do
+        local c = TTS.Cards[p.id]
+        if p ~= except and (p.id == cardId or (c and c.uniqueGroup == group)) then return p end
+    end
+    return nil
+end
+
 function E:EnforceUnique(cardId, isRemote, newPerm)
     local card = TTS.Cards[cardId]
     if not (card and card.unique) then return end
-    local old = self:HasCopyOnField(cardId, isRemote, newPerm)
+    local old = self:FindUniqueCopy(cardId, isRemote, newPerm)
     if old then
         self:Log(L("log.uniqueReplaced", TTS:CardName(card)), "ACTION")
         self:DestroyCreature(old)
@@ -2054,7 +2067,7 @@ function E:PlayCard(handIndex, bounceIndex)
             self:Log(L("err.manaCast", TTS:CardName(card), self:CastCost(card, false)), "ERROR")
             return
         end
-        if card.unique and self:HasCopyOnField(cardId, false) then
+        if card.unique and self:FindUniqueCopy(cardId, false) then
             self:Log(L("err.uniqueInPlay", TTS:CardName(card)), "ERROR")
             return
         end
@@ -2105,7 +2118,7 @@ function E:PlayCard(handIndex, bounceIndex)
             self:Log(L("err.permanentMainPhase"), "ERROR")
             return
         end
-        if card.unique and self:HasCopyOnField(cardId, false) then
+        if card.unique and self:FindUniqueCopy(cardId, false) then
             self:Log(L("err.uniqueInPlay", TTS:CardName(card)), "ERROR")
             return
         end

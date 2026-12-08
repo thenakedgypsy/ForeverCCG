@@ -278,6 +278,7 @@ end
 
 local B = CreateFrame("Frame", "TTS_BoardFrame", UIParent, backdropTemplate)
 TTS.BoardFrame = B
+TTS.SetLayer(B, "MEDIUM")
 -- A choice left open (UI\Choice.lua) goes with the board
 B:HookScript("OnHide", function() if TTS.Choice then TTS.Choice:Cancel() end end)
 B:SetSize(1160, 820)
@@ -467,6 +468,7 @@ end
 -- =========================================================================
 local restoreBar = CreateFrame("Frame", "TTS_BoardRestoreFrame", UIParent, backdropTemplate)
 TTS.BoardRestoreFrame = restoreBar
+TTS.SetLayer(restoreBar, "MEDIUM")
 restoreBar:SetSize(380, 66)
 restoreBar:SetPoint("TOP", UIParent, "TOP", 0, -120)
 Skin(restoreBar, "panel", { 0.04, 0.04, 0.04, 0.92 }, STYLE.panelBorder)
@@ -2892,7 +2894,7 @@ do
         StyleButton(btn)
 
         local list = CreateFrame("Frame", nil, btn, backdropTemplate)
-        list:SetFrameStrata("DIALOG")
+        TTS.SetLayer(list, "DIALOG")
         list:SetWidth(GRAVE_LIST_W)
         list:SetClampedToScreen(true)
         Skin(list, "panel", { 0.04, 0.04, 0.04, 0.95 }, STYLE.panelBorder)
@@ -3238,7 +3240,7 @@ local boardPreview, previewOwner
 local function EnsureBoardPreview()
     if boardPreview then return boardPreview end
     local f = CreateCardFrame(B, LAYOUT.PREVIEW_W, LAYOUT.PREVIEW_H)
-    f:SetFrameStrata("DIALOG")
+    TTS.SetLayer(f, "DIALOG")
     f:SetFrameLevel((B:GetFrameLevel() or 10) + 40)
     f:SetClampedToScreen(true)
     f:EnableMouse(false)
@@ -3316,7 +3318,7 @@ if btn.SetMotionScriptsWhileDisabled then btn:SetMotionScriptsWhileDisabled(true
 B.whatHappenedBtn = btn
 
 local list = CreateFrame("Frame", nil, btn, backdropTemplate)
-list:SetFrameStrata("DIALOG")
+TTS.SetLayer(list, "DIALOG")
 list:SetWidth(LIST_W)
 list:SetClampedToScreen(true)
 list:SetPoint("BOTTOMRIGHT", logPanel, "BOTTOMRIGHT", 0, 0)

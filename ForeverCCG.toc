@@ -12,6 +12,7 @@
 ## X-License: All Rights Reserved. See LICENSE.txt.
 
 Core\Locale.lua
+Core\Layer.lua
 Languages\enUS.lua
 UI\Dialog.lua
 Core\DataStamp.lua

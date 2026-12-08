@@ -39,7 +39,7 @@ local MAX_COLUMNS = 5
 local backdropTemplate = BackdropTemplateMixin and "BackdropTemplate" or nil
 local F = CreateFrame("Frame", "TTS_ChoicePopup", UIParent, backdropTemplate)
 C.frame = F
-F:SetFrameStrata("FULLSCREEN_DIALOG")
+TTS.SetLayer(F, "FULLSCREEN_DIALOG")
 F:SetToplevel(true)
 F:SetClampedToScreen(true)
 F:EnableMouse(true)

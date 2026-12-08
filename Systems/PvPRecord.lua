@@ -161,7 +161,7 @@ local function BuildWindow()
         tile = true, tileSize = 32, edgeSize = 32,
         insets = { left = 11, right = 12, top = 12, bottom = 11 }
     })
-    F:SetFrameStrata("DIALOG")
+    TTS.SetLayer(F, "DIALOG")
     F:EnableMouse(true)
     F:SetMovable(true)
     F:RegisterForDrag("LeftButton")

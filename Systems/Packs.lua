@@ -48,16 +48,20 @@ local TEX = "Interface\\AddOns\\ForeverCCG\\Textures\\Packs\\pack_%s_%s.png"
 -- In the order the opener lists them. raid = the card.zone of that raid's denizens.
 -- guaranteedType: the guaranteed slots hold denizens of this creature type, from any zone,
 -- dungeon or raid, instead of that raid's.
--- chase = { card, base, step }: a packOnly card that can take the last slot (CHASE CARDS).
--- disabled = true: listed as "Currently disabled": still dropped and collected, but not opened (the raid
+-- chase = { cards, base, step }: packOnly cards, one of which can take the last slot (CHASE CARDS).
+-- egg = { card, chance, per }: any card of the pack can be an egg instead (`chance` each; never
+-- the chase card); every `per` eggs give another pack of the kind (EGGS, below).
+-- disabled = true: listed as "Coming soon": not dropped (DungeonPackKey) or opened (the raid
 -- packs, until their raids have cards). Remove it to switch a pack on.
 P.TYPES = {
     { key = "dungeon" },
-    { key = "barrow", raid = "Barrow Deeps",  disabled = true },
-    -- 0.5% + 0.1% for each pack without her: 36 packs on average, half of players by the 33rd,
-    -- nine in ten by the 63rd
+    -- 0.5% + 0.1% for each pack without an Onyxia: 36 packs on average for each one, half of
+    -- players by the 33rd, nine in ten by the 63rd. Five colours of her (Cards\Bosses.lua).
     { key = "onyxia", raid = "Onyxia's Lair", guaranteedType = "Dragonkin",
-        chase = { card = "BOSS36", base = 0.5, step = 0.1 } },
+        chase = { cards = { "BOSS36", "BOSS37", "BOSS38", "BOSS39", "BOSS40" }, base = 0.5, step = 0.1 },
+        -- 10% a card: half an egg a pack, so a free pack about every 20
+        egg = { card = "TOK20", chance = 0.10, per = 10 } },
+    { key = "barrow", raid = "Barrow Deeps",  disabled = true },
     { key = "hyjal",  raid = "Hyjal Summit",  disabled = true },
 }
 P.BY_KEY = {}
@@ -182,26 +186,53 @@ end
 
 -- =========================================================================
 -- CHASE CARDS
--- A pack kind's chase card (P.TYPES chase) comes only from that pack's last slot: `base`%,
--- plus `step`% for every pack of the kind opened without it since it last turned up
--- (TTS_Packs.misses[packKey]). Once every copy is owned the next one pulled is its foil;
--- with the foil owned too it stops, and the slot is an ordinary guaranteed one.
+-- A pack kind's chase cards (P.TYPES chase) come only from that pack's last slot: `base`%,
+-- plus `step`% for every pack of the kind opened without one since one last turned up
+-- (TTS_Packs.misses[packKey]). The card is one of those not yet owned in full, at random;
+-- once every copy of every one is owned, one without its foil comes as its foil. With all
+-- the foils owned too it stops, and the slot is an ordinary guaranteed one.
 -- =========================================================================
 local function ChaseMisses(key)
     local misses = type(TTS_Packs) == "table" and TTS_Packs.misses
     return math.max(0, tonumber(type(misses) == "table" and misses[key]) or 0)
 end
 
--- The chance (in %) of the chase card in the next pack of `key`, the card, and whether it
--- would come as its foil; nil when the pack has none, or there's nothing left to chase
+-- The chase cards still to find for `key`, and whether they'd come as foils
+local function ChaseNeeded(chase)
+    local missing, noFoil = {}, {}
+    for _, id in ipairs(chase.cards) do
+        local card = TTS.Cards[id]
+        if card then
+            if (TTS:GetOwnedCopies(card) or 0) < TTS:CardMaxCopies(card) then
+                missing[#missing + 1] = card
+            elseif not TTS:HasFoil(id) then
+                noFoil[#noFoil + 1] = card
+            end
+        end
+    end
+    if #missing > 0 then return missing, false end
+    return noFoil, true
+end
+
+-- The chance (in %) of a chase card in the next pack of `key`, the cards it could be, and
+-- whether it would come as its foil; nil when the pack has none, or there's nothing left
+-- to chase
 function P:ChaseChance(key)
     local t = self.BY_KEY[key]
     local chase = t and t.chase
-    local card = chase and TTS.Cards[chase.card]
-    if not card then return nil end
-    local full = (TTS:GetOwnedCopies(card) or 0) >= TTS:CardMaxCopies(card)
-    if full and TTS:HasFoil(card.id) then return nil end
-    return math.min(100, chase.base + chase.step * ChaseMisses(key)), card, full
+    if not chase then return nil end
+    local cards, asFoil = ChaseNeeded(chase)
+    if #cards == 0 then return nil end
+    return math.min(100, chase.base + chase.step * ChaseMisses(key)), cards, asFoil
+end
+
+-- Whether `card` is one of the chase cards of `key`
+function P:IsChaseCard(key, card)
+    local t = self.BY_KEY[key]
+    for _, id in ipairs(t and t.chase and t.chase.cards or {}) do
+        if card and card.id == id then return true end
+    end
+    return false
 end
 
 -- The cards in a pack of `key`, in the order they come out:
@@ -226,8 +257,10 @@ function P:Roll(key)
     for g = 1, self.GUARANTEED_SLOTS do
         local card, sureFoil
         if g == self.GUARANTEED_SLOTS then
-            local chance, chaseCard, asFoil = self:ChaseChance(key)
-            if chance and math.random() * 100 < chance then card, sureFoil = chaseCard, asFoil end
+            local chance, chaseCards, asFoil = self:ChaseChance(key)
+            if chance and math.random() * 100 < chance then
+                card, sureFoil = chaseCards[math.random(#chaseCards)], asFoil
+            end
         end
         card = card or (sure and Draw(sure, taken)) or Draw(pp.dungeon, taken)
         if card then
@@ -235,7 +268,48 @@ function P:Roll(key)
             out[#out + 1] = { card = card, kind = self:KindOf(card), guaranteed = true, foil = foil }
         end
     end
+    -- Eggs: any card but the chase card can be one instead
+    local egg = t.egg and TTS.Cards[t.egg.card]
+    if egg then
+        for i, entry in ipairs(out) do
+            if not self:IsChaseCard(key, entry.card) and math.random() < t.egg.chance then
+                out[i] = { card = egg, kind = "egg", egg = true, guaranteed = entry.guaranteed }
+            end
+        end
+    end
     return out
+end
+
+-- =========================================================================
+-- EGGS (P.TYPES egg)
+-- TTS_Packs.eggs[packKey] = eggs found towards the next pack (account-wide, like the packs)
+-- =========================================================================
+function P:EggCount(key)
+    local eggs = type(TTS_Packs) == "table" and TTS_Packs.eggs
+    return math.max(0, tonumber(type(eggs) == "table" and eggs[key]) or 0)
+end
+
+-- Puts a pack's eggs towards the next pack: entry.eggCount is the count after that egg
+-- (0 when it completed a set), entry.eggPack true when it gave a pack
+function P:AddEggs(key, contents)
+    local t = self.BY_KEY[key]
+    if not (t and t.egg) then return end
+    local n = self:EggCount(key)
+    local packs = 0
+    for _, entry in ipairs(contents or {}) do
+        if entry.egg then
+            n = n + 1
+            if n >= t.egg.per then
+                n, packs = 0, packs + 1
+                entry.eggPack = true
+            end
+            entry.eggCount = n
+        end
+    end
+    if type(TTS_Packs) ~= "table" then TTS_Packs = {} end
+    if type(TTS_Packs.eggs) ~= "table" then TTS_Packs.eggs = {} end
+    TTS_Packs.eggs[key] = n
+    if packs > 0 then self:Add(key, packs) end
 end
 
 -- =========================================================================
@@ -278,22 +352,23 @@ end
 function P:Open(key)
     if not self.BY_KEY[key] or self:IsDisabled(key) then return nil end
     if self:Count(key) < 1 then return nil end
-    local chasing, chaseCard = self:ChaseChance(key)
+    local chasing = self:ChaseChance(key)
     local contents = self:Roll(key)
     if chasing then
         local misses = ChaseMisses(key) + 1
         for _, entry in ipairs(contents) do
-            if entry.card == chaseCard then misses = 0 end
+            if self:IsChaseCard(key, entry.card) then misses = 0 end
         end
         local store = Store()
         if type(store.misses) ~= "table" then store.misses = {} end
         store.misses[key] = misses
     end
     self:Add(key, -1)
+    self:AddEggs(key, contents)
     -- What the player had before (the opener's "New!"), then the cards go in at once, so
     -- closing the window before turning them all over loses nothing
     for _, entry in ipairs(contents) do
-        entry.ownedBefore = TTS:GetOwnedCopies(entry.card) or 0
+        if not entry.egg then entry.ownedBefore = TTS:GetOwnedCopies(entry.card) or 0 end
     end
     if self.GRANTS_CARDS then self:Grant(contents) end
     return contents
@@ -306,19 +381,21 @@ end
 function P:Grant(contents)
     TTS_KilledBosses = TTS_KilledBosses or {}
     for _, entry in ipairs(contents or {}) do
-        local card = entry.card
-        local id = card.id
-        local max = TTS.CardMaxCopies and TTS:CardMaxCopies(card) or 4
-        local have = tonumber(TTS_KilledBosses[id]) or 0
-        if have < max then
-            TTS_KilledBosses[id] = have + 1
-            entry.gained = true
-            TTS:MarkCardNew(id)
-        end
-        if entry.foil then
-            TTS_FoilCards = TTS_FoilCards or {}
-            entry.foilGained = not TTS_FoilCards[id]
-            TTS_FoilCards[id] = true
+        if not entry.egg then   -- (an egg counts towards a pack instead: P:AddEggs)
+            local card = entry.card
+            local id = card.id
+            local max = TTS.CardMaxCopies and TTS:CardMaxCopies(card) or 4
+            local have = tonumber(TTS_KilledBosses[id]) or 0
+            if have < max then
+                TTS_KilledBosses[id] = have + 1
+                entry.gained = true
+                TTS:MarkCardNew(id)
+            end
+            if entry.foil then
+                TTS_FoilCards = TTS_FoilCards or {}
+                entry.foilGained = not TTS_FoilCards[id]
+                TTS_FoilCards[id] = true
+            end
         end
     end
     local DB = TTS.DeckBuilderFrame
@@ -502,6 +579,20 @@ function P:GotWelcomePack()
     return type(TTS_Packs) == "table" and TTS_Packs.welcomePack == true
 end
 
+-- =========================================================================
+-- ONYXIA GIFT (1.5): a free Onyxia's Lair pack for every account that had the add-on before
+-- 1.5. Decided once, on the first load of 1.5 (TTS_Packs.onyxiaGift: true = given, false =
+-- not due). Had it before: saved data signed at a logout (DataStamp.lua's TTS_DataStamp.sig),
+-- a welcome pack decided (1.3 on), or a collection. Read before the welcome pack is decided
+-- below, which would otherwise make a new 1.5 player look like an old one.
+-- =========================================================================
+local ONYXIA_GIFT = "onyxia"
+
+local function HadAddonBefore(store)
+    return store.welcomePack ~= nil or HadCollection()
+        or (type(TTS_DataStamp) == "table" and TTS_DataStamp.sig ~= nil)
+end
+
 do
     local f = CreateFrame("Frame")
     f:RegisterEvent("ADDON_LOADED")
@@ -509,16 +600,30 @@ do
         if name ~= "ForeverCCG" then return end
         self:UnregisterEvent("ADDON_LOADED")
         local store = Store()
-        if store.welcomePack ~= nil then return end
-        store.welcomePack = HadCollection()
-        if not store.welcomePack then return end
-        store.owned[WELCOME_PACK] = P:Count(WELCOME_PACK) + 1
+        local gifts = {}   -- the pack keys given now, told in chat
+        if store.onyxiaGift == nil then
+            store.onyxiaGift = HadAddonBefore(store)
+            if store.onyxiaGift then
+                store.owned[ONYXIA_GIFT] = P:Count(ONYXIA_GIFT) + 1
+                gifts[#gifts + 1] = { key = ONYXIA_GIFT, msg = "packs.onyxiaGift" }
+            end
+        end
+        if store.welcomePack == nil then
+            store.welcomePack = HadCollection()
+            if store.welcomePack then
+                store.owned[WELCOME_PACK] = P:Count(WELCOME_PACK) + 1
+                gifts[#gifts + 1] = { key = WELCOME_PACK, msg = "packs.welcome" }
+            end
+        end
+        if #gifts == 0 then return end
         -- (told in chat once the world is up: lines printed at load can be lost)
         self:RegisterEvent("PLAYER_ENTERING_WORLD")
         self:SetScript("OnEvent", function(s)
             s:UnregisterEvent("PLAYER_ENTERING_WORLD")
             TTS:SafeAfter(5, function()
-                Say(L("packs.welcome", "|cFFFFD200" .. P:Name(WELCOME_PACK) .. "|r"))
+                for _, g in ipairs(gifts) do
+                    Say(L(g.msg, "|cFFFFD200" .. P:Name(g.key) .. "|r"))
+                end
                 Changed()
             end)
         end)

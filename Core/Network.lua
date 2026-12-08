@@ -1464,7 +1464,7 @@ function TTS.Net:OnChannelMessage(message, sender, chatType)
         -- (Q_: the matchmaking queue's presence, Systems\Queue.lua)
         self:OnReceive(message, sender)
     elseif message:match("^CARD_SHOUT:") and chatType == "GUILD" then
-        -- A guildmate found a foil or boss card (UI\CardToast.lua)
+        -- A guildmate found a foil or boss card, or pulled one from a booster pack (UI\CardToast.lua)
         if TTS.CardToast then TTS.CardToast:OnShout(message, sender) end
     end
 end

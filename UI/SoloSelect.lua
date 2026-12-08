@@ -54,7 +54,7 @@ TTS.SoloSelectFrame = S
 S:SetSize(WIN_W, WIN_H)
 S:SetPoint("CENTER")
 S:SetClampedToScreen(true)
-S:SetFrameStrata("DIALOG")
+TTS.SetLayer(S, "DIALOG")
 S:SetToplevel(true)
 S:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -387,7 +387,7 @@ local function ShowRewardPreview(enc)
     end
     if not preview then
         preview = TTS.CreateCardFrame(S, TTS.PREVIEW_W, TTS.PREVIEW_H)
-        preview:SetFrameStrata("DIALOG")
+        TTS.SetLayer(preview, "DIALOG")
         preview:SetFrameLevel((S:GetFrameLevel() or 10) + 40)
         preview:SetClampedToScreen(true)
         preview:EnableMouse(false)
@@ -488,7 +488,7 @@ local function BuildEntryDialog()
     D:SetWidth(ENTRY_W)
     D:SetPoint("CENTER", S, "CENTER")
     D:SetClampedToScreen(true)
-    D:SetFrameStrata("FULLSCREEN_DIALOG")
+    TTS.SetLayer(D, "FULLSCREEN_DIALOG")
     D:SetToplevel(true)
     D:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",

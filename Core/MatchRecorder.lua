@@ -362,7 +362,7 @@ local function BuildWindow()
     W = CreateFrame("Frame", "TTS_MatchLogCopyFrame", UIParent, backdropTemplate)
     W:SetSize(680, 500)
     W:SetPoint("CENTER")
-    W:SetFrameStrata("FULLSCREEN_DIALOG")
+    TTS.SetLayer(W, "FULLSCREEN_DIALOG")
     W:SetToplevel(true)
     W:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",

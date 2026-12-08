@@ -38,7 +38,7 @@ local BASE_H = 126 + slots * ROW_H
 
 P:SetSize(320, BASE_H)
 P:SetPoint("CENTER", 0, 60)
-P:SetFrameStrata("DIALOG")
+TTS.SetLayer(P, "DIALOG")
 P:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",

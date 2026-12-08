@@ -342,16 +342,64 @@ TTS:AddCards({
         text = "Cleave. Vigilant. Beasts you control get +1/+1."
     },
 
-    -- Onyxia's Lair: Onyxia (npc 10184), the first raid boss. One copy at most, and only from
-    -- her own packs, so she can be stronger than anything else.
+    -- Onyxia's Lair: Onyxia (npc 10184), the first raid boss, in five cards: one of each
+    -- colour. One copy of each at most, and only from her own packs (Systems\Packs.lua P.TYPES
+    -- chase), so she can be stronger than anything else. uniqueGroup: the five are one Unique
+    -- denizen, so a side has only one Onyxia on the battlefield (E:FindUniqueCopy).
+    -- BOSS36 carries her npc id (kills, tooltips, the raid encounter's Onyxia); the others
+    -- don't, so a kill always finds the same card.
     ["BOSS36"] = {
-        id = "BOSS36", name = "Onyxia", cost = "{6}{B}{R}", cmc = 8, color = "B", type = "Creature",
-        power = 10, toughness = 10, flying = true, hexproof = true, unique = true, isMob = true, isBoss = true,
+        id = "BOSS36", name = "Onyxia", cost = "{6}{B}{B}", cmc = 8, color = "B", type = "Creature",
+        power = 10, toughness = 10, flying = true, hexproof = true, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
         packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
         zone = "Onyxia's Lair", creatureType = "Dragonkin", npcId = 10184,
-        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 5 } } },
+        etb = { ops = { { op = "destroy", to = "strongest_enemy" } } },
         onAttack = { ops = { { op = "token", id = "TOK19", n = 2 } } },
         modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
-        text = "Unique. Airborne. Anti-Magic. Arrival: Deal 5 damage to each enemy denizen. Aggro: Spawn: 2 Onyxian Whelp Adds (1/1, Airborne)."
+        text = "Unique. Airborne. Anti-Magic. Arrival: Destroy the enemy denizen with the most power. Aggro: Spawn: 2 Onyxian Whelp Adds (1/1, Airborne)."
+    },
+
+    -- Red: her Deep Breath
+    ["BOSS37"] = {
+        id = "BOSS37", name = "Onyxia", cost = "{6}{R}{R}", cmc = 8, color = "R", type = "Creature",
+        power = 10, toughness = 10, flying = true, haste = true, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
+        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        zone = "Onyxia's Lair", creatureType = "Dragonkin",
+        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 5 } } },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Charge. Arrival: Deal 5 damage to each enemy denizen."
+    },
+
+    -- White: Lady Katrana Prestor's court
+    ["BOSS38"] = {
+        id = "BOSS38", name = "Onyxia", cost = "{6}{W}{W}", cmc = 8, color = "W", type = "Creature",
+        power = 9, toughness = 11, flying = true, vigilance = true, lifelink = true, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
+        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        zone = "Onyxia's Lair", creatureType = "Dragonkin",
+        etb = { ops = { { op = "tap", to = "enemy_creatures" }, { op = "heal", to = "self_player", n = 5 } } },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Vigilant. Leech. Arrival: Exhaust each enemy denizen. You gain 5 life."
+    },
+
+    -- Blue: the schemer
+    ["BOSS39"] = {
+        id = "BOSS39", name = "Onyxia", cost = "{6}{U}{U}", cmc = 8, color = "U", type = "Creature",
+        power = 9, toughness = 10, flying = true, hexproof = true, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
+        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        zone = "Onyxia's Lair", creatureType = "Dragonkin",
+        etb = { ops = { { op = "freeze", to = "enemy_creatures" }, { op = "draw", n = 2 } } },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Anti-Magic. Arrival: Freeze each enemy denizen. Draw 2."
+    },
+
+    -- Green: the broodmother
+    ["BOSS40"] = {
+        id = "BOSS40", name = "Onyxia", cost = "{6}{G}{G}", cmc = 8, color = "G", type = "Creature",
+        power = 12, toughness = 12, flying = true, trample = true, bulwark = 2, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
+        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        zone = "Onyxia's Lair", creatureType = "Dragonkin",
+        anthem = { tag = "type", value = "Dragonkin", p = 2, t = 2 },
+        modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
+        text = "Unique. Airborne. Cleave. Shield Wall 2. Other Dragonkin you control get +2/+2."
     },
 })

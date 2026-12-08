@@ -142,7 +142,7 @@ P:SetBackdrop({
     tile = true, tileSize = 32, edgeSize = 32,
     insets = { left = 11, right = 12, top = 12, bottom = 11 }
 })
-P:SetFrameStrata("DIALOG")
+TTS.SetLayer(P, "DIALOG")
 P:SetClampedToScreen(true)
 P:EnableMouse(true)
 P:SetMovable(true)

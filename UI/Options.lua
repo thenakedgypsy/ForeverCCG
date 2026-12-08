@@ -51,6 +51,7 @@ local DEFAULTS = {
     actNudge = true,         -- "It's you to act" flashes after a wait on us (Board.lua)
     actNudgeWait = 10,       -- seconds of that wait
     windowOpacity = 1,       -- factor on every window's background opacity (WINDOWS SECTION)
+    windowLayer = 0,         -- steps every window's strata moves (Core\Layer.lua)
     npcMinimap = true,       -- card NPCs on the minimap (UI\NpcTracker.lua)
     npcWorldMap = true,      -- card NPCs on the world map
     cardToasts = true,       -- a rare, boss or foil card found pops up at the screen's edge (UI\CardToast.lua)
@@ -191,7 +192,7 @@ local F = CreateFrame("Frame", "TTS_OptionsFrame", UIParent, backdropTemplate)
 TTS.OptionsFrame = F
 F:SetSize(362, 640)
 F:SetPoint("CENTER")
-F:SetFrameStrata("DIALOG")
+TTS.SetLayer(F, "DIALOG")
 F:SetToplevel(true)
 F:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -770,7 +771,7 @@ O.EMOTE_KINDS = { "matchStart", "matchResult", "cards", "animations" }
     end
 end)()
 
-local windowSection = CreateSection("options.windows", 90)
+local windowSection = CreateSection("options.windows", 148)
 windowSection:SetPoint("TOPLEFT", O.emoteSection, "BOTTOMLEFT", 0, -8)
 
 local OPACITY_ROOTS = { "TTS_MainDialog", "TTS_BoardFrame", "TTS_BoardRestoreFrame", "TTS_OptionsFrame",
@@ -826,8 +827,24 @@ function opacitySlider:ShowValue(v)
 end
 opacitySlider:HookScript("OnValueChanged", function() O:ApplyOpacity() end)
 
+-- The layer every window sits on, against the rest of the UI (Core\Layer.lua). (On O: few
+-- locals left here.)
+;(function()
+    local Layer = TTS.Layer
+    local NAMES = { [-2] = "options.windowLayer.lowest", [-1] = "options.windowLayer.low",
+        [0] = "options.windowLayer.normal", [1] = "options.windowLayer.high" }
+    local s = CreateSlider("TTS_OptionsLayerSlider", "options.windowLayer",
+        -88, Layer.MIN, Layer.MAX, 1, "windowLayer", NAMES[Layer.MIN], nil, windowSection)
+    Loc:Bind(s.parts[4], NAMES[Layer.MAX])   -- (its right end)
+    function s:ShowValue(v)
+        self.valueText:SetText(L(NAMES[math.floor((v or 0) + 0.5)] or NAMES[0]))
+    end
+    s:HookScript("OnValueChanged", function() Layer:Apply() end)
+    O.layerSlider = s
+end)()
+
 -- Windows opening, buttons and panels moving a little (UI\Motion.lua)
-O.motionCheck = CreateCheck(windowSection, 10, -64, "options.uiMotion")
+O.motionCheck = CreateCheck(windowSection, 10, -122, "options.uiMotion")
 O.motionCheck:SetScript("OnClick", function(self) O:Set("uiMotion", self:GetChecked() and true or false) end)
 
 -- =========================================================================
@@ -880,7 +897,7 @@ end
 -- (on the window, not the button: inside the scrolled content it would be cut off at the
 -- scroll area's edge; it closes when the options scroll)
 local langList = CreateFrame("Frame", nil, F, backdropTemplate)
-langList:SetFrameStrata("FULLSCREEN_DIALOG")
+TTS.SetLayer(langList, "FULLSCREEN_DIALOG")
 langList:SetPoint("TOPLEFT", langButton, "BOTTOMLEFT", 0, -2)
 langList:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -1051,6 +1068,8 @@ function O:SyncControls()
     nudgeSlider:SetAlpha(db.actNudge ~= false and 1 or 0.4)
     opacitySlider:SetValue(db.windowOpacity or 1)
     opacitySlider:ShowValue(db.windowOpacity or 1)
+    O.layerSlider:SetValue(db.windowLayer or 0)
+    O.layerSlider:ShowValue(db.windowLayer or 0)
     O.motionCheck:SetChecked(db.uiMotion ~= false)
     local mode = TTS.CardControls and TTS.CardControls() or "both"
     for _, rb in ipairs(controlRadios) do rb:SetChecked(rb.key == mode) end

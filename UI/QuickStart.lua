@@ -70,7 +70,7 @@ local Q = CreateFrame("Frame", "TTS_QuickStart", UIParent, backdropTemplate)
 TTS.QuickStartFrame = Q
 Q:SetSize(W, H)
 Q:SetPoint("CENTER", 0, 40)
-Q:SetFrameStrata("DIALOG")
+TTS.SetLayer(Q, "DIALOG")
 Q:SetToplevel(true)
 Q:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",

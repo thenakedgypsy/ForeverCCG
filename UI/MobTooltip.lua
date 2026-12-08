@@ -401,7 +401,7 @@ local function EnsureWindow()
 
     win = CreateFrame("Frame", "TTS_MobCardWindow", UIParent, backdropTemplate)
     win:SetSize(WIN_W, WIN_H)
-    win:SetFrameStrata("MEDIUM")
+    TTS.SetLayer(win, "MEDIUM")
     win:SetToplevel(true)
     win:SetClampedToScreen(true)
     win:SetMovable(true)
@@ -556,7 +556,7 @@ local function EnsurePreview()
     if preview then return preview end
     preview = NewCardFrame(UIParent)
     if not preview then return nil end
-    preview:SetFrameStrata("FULLSCREEN_DIALOG")
+    TTS.SetLayer(preview, "FULLSCREEN_DIALOG")
     preview:SetClampedToScreen(true)
     previewDriver = CreateFrame("Frame", nil, preview)
     previewDriver:SetScript("OnUpdate", function()

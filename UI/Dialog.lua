@@ -350,7 +350,7 @@ end
 local function NewDialog(i)
     local name = "TTS_Dialog" .. i
     local f = CreateFrame("Frame", name, UIParent, backdropTemplate)
-    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    TTS.SetLayer(f, "FULLSCREEN_DIALOG")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
