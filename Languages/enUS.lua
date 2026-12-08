@@ -1423,6 +1423,8 @@ S["link.betaOnly"] = "\"Cannot reproduce.\" Given to Forever: CCG beta testers"
 S["link.prizeOnly"] = "Win a Forever: CCG tournament"
 S["link.notCollected"] = "Not collected yet"
 S["link.unlocksAt"] = "Unlocks at level %d"
+S["link.classSpell"] = "%s class spell, unlocked at level %d"
+S["link.classSpellAny"] = "%s class spell"
 S["link.unlocked"] = "Unlocked"
 
 -- KILL TRACKING

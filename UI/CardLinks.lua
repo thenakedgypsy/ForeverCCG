@@ -169,6 +169,42 @@ statusText:SetWordWrap(true)
 
 local previewCard
 
+-- Where a card's copies come from, as one line (plain text), or nil for a hero card (it's
+-- whoever plays it) or a token. The card link preview and the deck viewer (DeckViewer.lua)
+-- show it. The secret cards keep to their riddles: Leeroy, Mr. Bigglesworth and the beta card
+-- never say how they're had. A creature found in more zones than its own lists them all
+-- (TTS.MOB_ZONES, Data\MobZones.lua).
+function TTS:CardHow(card)
+    if not card or card.isHero or card.isToken then return nil end
+    if card.type == "Land" and not card.isGift and not card.isProfession then return L("link.alwaysAvailable") end
+    if card.isCritter then return L("link.alwaysAvailable") end
+    if card.class then
+        local level = TTS.GetSpellUnlockLevel and TTS:GetSpellUnlockLevel(card.id)
+        local class = TTS.ClassName and TTS:ClassName(card.class) or card.class
+        return level and L("link.classSpell", class, level) or L("link.classSpellAny", class)
+    end
+    if card.isReward then
+        local enc = TTS.GetRewardEncounter and TTS:GetRewardEncounter(card.id)
+        if enc and enc.kind == "duel" then return TTS:DuelHow(enc) end
+        return enc and L("link.winEncounter", TTS:EncounterName(enc)) or L("link.winItsEncounter")
+    end
+    if card.isGift or card.isProfession then return TTS:GiftHow(card) end
+    if card.isBeta then return L("link.betaOnly") end
+    if card.isPrize then return L("link.prizeOnly") end
+    if card.campaignPrize then return L(card.campaignPrize == "all" and "link.campaignAll" or "link.campaignZones") end
+    if card.unlockOnDeath then return L("link.dieToUnlock") end
+    if card.critterUnlock then return L("link.critterSecret") end
+    if card.packOnly and card.packDrop and TTS.Packs then return L("link.packOnly", TTS.Packs:Name(card.packDrop)) end
+    -- dropsFrom: copies come from killing another NPC (Sneed's Shredder from Sneed)
+    local victim = TTS:CardName(card.dropsFrom and TTS.Cards[card.dropsFrom.card] or card)
+    if not card.zone then return L("link.defeat", victim) end
+    local zones = { TTS.Locale:Term("zone", card.zone) }
+    for _, zone in ipairs(TTS.MOB_ZONES and TTS.MOB_ZONES[card.id] or {}) do
+        if zone ~= card.zone then zones[#zones + 1] = TTS.Locale:Term("zone", zone) end
+    end
+    return L("link.defeatIn", victim, table.concat(zones, ", "))
+end
+
 -- How the player stands with this card: owned copies, or how to get it
 local function CollectionStatus(card)
     if card.type == "Land" and not card.isGift and not card.isProfession then
@@ -186,38 +222,7 @@ local function CollectionStatus(card)
         elseif copies > 0 then
             return "|cFFFFFFFF" .. (max == 4 and L("link.owned", copies) or L("link.ownedOf", copies, max)) .. "|r"
         end
-        local how
-        if card.isReward then
-            local enc = TTS.GetRewardEncounter and TTS:GetRewardEncounter(card.id)
-            if enc and enc.kind == "duel" then
-                how = TTS:DuelHow(enc)
-            else
-                how = enc and L("link.winEncounter", TTS:EncounterName(enc)) or L("link.winItsEncounter")
-            end
-        elseif card.isGift or card.isProfession then
-            how = TTS:GiftHow(card)
-        elseif card.isBeta then
-            how = L("link.betaOnly")
-        elseif card.isPrize then
-            how = L("link.prizeOnly")
-        elseif card.campaignPrize then
-            how = L(card.campaignPrize == "all" and "link.campaignAll" or "link.campaignZones")
-        elseif card.unlockOnDeath then
-            how = L("link.dieToUnlock")
-        elseif card.critterUnlock then
-            how = L("link.critterSecret")
-        elseif card.packOnly and card.packDrop and TTS.Packs then
-            how = L("link.packOnly", TTS.Packs:Name(card.packDrop))
-        else
-            -- dropsFrom: copies come from killing another NPC (Sneed's Shredder from Sneed)
-            local victim = TTS:CardName(card.dropsFrom and TTS.Cards[card.dropsFrom.card] or card)
-            if card.zone then
-                how = L("link.defeatIn", victim, TTS.Locale:Term("zone", card.zone))
-            else
-                how = L("link.defeat", victim)
-            end
-        end
-        return "|cFFFF4444" .. L("link.notCollected") .. "|r\n|cFFBBBBBB" .. how .. "|r"
+        return "|cFFFF4444" .. L("link.notCollected") .. "|r\n|cFFBBBBBB" .. (TTS:CardHow(card) or "") .. "|r"
     end
     if TTS.IsSpellUnlocked and not TTS:IsSpellUnlocked(card.id) then
         return "|cFFFF4444" .. L("link.unlocksAt", TTS:GetSpellUnlockLevel(card.id)) .. "|r"

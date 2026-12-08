@@ -183,6 +183,9 @@ local function Row_OnEnter(self)
         hint = L("deckview.rowHint"),
         header = function(tip)
             if have < want then tip:AddLine(L("deckview.youHave", have, want), 1, 0.27, 0.27) end
+            -- Where it's found (CardLinks.lua; the secret cards only give their riddle)
+            local how = TTS.CardHow and TTS:CardHow(TTS.Cards[self.cardId])
+            if how then tip:AddLine(how, 0.73, 0.73, 0.73, true) end
         end,
     })
 end
