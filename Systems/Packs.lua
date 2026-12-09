@@ -51,7 +51,7 @@ local TEX = "Interface\\AddOns\\ForeverCCG\\Textures\\Packs\\pack_%s_%s.png"
 -- chase = { cards, base, step }: packOnly cards, one of which can take the last slot (CHASE CARDS).
 -- egg = { card, chance, per }: any card of the pack can be an egg instead (`chance` each; never
 -- the chase card); every `per` eggs give another pack of the kind (EGGS, below).
--- disabled = true: listed as "Coming soon": not dropped (DungeonPackKey) or opened (the raid
+-- disabled = true: listed as "Coming soon": not dropped (P:RollRaidBonus) or opened (the raid
 -- packs, until their raids have cards). Remove it to switch a pack on.
 P.TYPES = {
     { key = "dungeon" },
@@ -578,30 +578,44 @@ local function IsGrey(level)
     return pl ~= nil and level <= GreyLevel(pl)
 end
 
--- One pack of `key`, told in chat as coming from `from` (a boss's name, a tournament's name)
-function P:Give(key, from)
-    if not self:Add(key, 1) then return false end
-    Say(L("packs.gained", "|cFFFFD200" .. self:Name(key) .. "|r", from or ""))
+-- `n` packs (default 1) of `key`, told in chat as coming from `from` (a boss's name, a
+-- tournament's name). Every Dungeons pack given this way, whatever gives it (a final boss,
+-- the daily kill bonus, the Daily Challenge, the Eternity Draft, a tournament), rolls for a
+-- bonus raid pack too (P:RollRaidBonus). (Admin grants and the one-off gifts use P:Add.)
+function P:Give(key, from, n)
+    n = n or 1
+    if not self:Add(key, n) then return false end
+    local name = "|cFFFFD200" .. self:Name(key) .. "|r"
+    Say(n > 1 and L("packs.gainedN", n, name, from or "") or L("packs.gained", name, from or ""))
     if TTS.Sound and TTS.Sound.PlayUI then TTS.Sound:PlayUI("packOpen") end
+    self:RollRaidBonus(key, from, n)
     return true
 end
 
--- RAID_PACK_CHANCE of the time a Dungeons pack from a final dungeon boss (its usual one and
--- the daily one, each rolled on its own) is a raid's instead, picked from the raid packs that
--- can be opened. Any other pack stays what it is.
+-- RAID_PACK_CHANCE for each Dungeons pack gained: a raid pack as well, picked from the raid
+-- packs that can be opened. Any other kind of pack comes alone.
 P.RAID_PACK_CHANCE = 0.05
 
-local function DungeonPackKey(key)
-    if key ~= "dungeon" or math.random() >= P.RAID_PACK_CHANCE then return key end
+function P:RollRaidBonus(key, from, n)
+    if key ~= "dungeon" then return end
     local raids = {}
-    for _, t in ipairs(P.TYPES) do
+    for _, t in ipairs(self.TYPES) do
         if t.raid and not t.disabled then raids[#raids + 1] = t.key end
     end
-    return #raids > 0 and raids[math.random(#raids)] or key
+    if #raids == 0 then return end
+    local won = {}   -- raid key -> packs won
+    for _ = 1, n or 1 do
+        if math.random() < self.RAID_PACK_CHANCE then
+            local k = raids[math.random(#raids)]
+            won[k] = (won[k] or 0) + 1
+        end
+    end
+    for k, count in pairs(won) do self:Give(k, from, count) end
 end
 
+-- (card.packCount: packs a kill gives, default 1; Onyxia gives 2)
 local function GivePack(key, card)
-    P:Give(DungeonPackKey(key), TTS:CardName(card) or card.name or "")
+    P:Give(key, TTS:CardName(card) or card.name or "", tonumber(card.packCount) or 1)
 end
 
 -- =========================================================================
@@ -714,11 +728,12 @@ local function GiveDailyPack(key, card)
     if key ~= DAILY_PACK then return end
     local store, today = Store(), Today()
     if store.dailyDay == today then return end
-    key = DungeonPackKey(key)
     if not P:Add(key, 1) then return end
     store.dailyDay = today
-    Say(L("packs.daily", "|cFFFFD200" .. P:Name(key) .. "|r", TTS:CardName(card) or card.name or ""))
+    local from = TTS:CardName(card) or card.name or ""
+    Say(L("packs.daily", "|cFFFFD200" .. P:Name(key) .. "|r", from))
     if TTS.Sound and TTS.Sound.PlayUI then TTS.Sound:PlayUI("packOpen") end
+    P:RollRaidBonus(key, from, 1)
 end
 
 function P:AwardFromKill(card, guid)

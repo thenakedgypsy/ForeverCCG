@@ -1,3 +1,8 @@
+## 1.5.1
+*   booster packs: Onyxia now drops two Onyxia's Lair packs each time you defeat her
+*   booster packs: every Dungeons pack you get - from a final dungeon boss, the daily bonus, the Daily Challenge, the Eternity Draft or a tournament - has a 5% chance of coming with a raid pack as well. Before, only packs from final dungeon bosses could turn into a raid pack, and the raid pack took the Dungeons pack's place
+*   card NPC tracker: Augustus the Touched's marker in Eastern Plaguelands now shows where he stands
+
 ## 1.5.0
 *   new: Onyxia's Lair booster packs can be opened. Onyxia drops one each time you defeat her. The last two cards are Dragonkin from anywhere in the world, and the very last can be Onyxia herself
 *   new: Onyxia - the strongest denizen in the game, at 8 mana, in five cards: one of each colour. She comes only from her own packs, very rarely, and you can own one of each. Her chance grows with every pack without her, and the pack window shows it. Collect all five and they come together as a sixth: the rainbow Onyxia, every colour in one, at {3} and one of each mana - the pack window shows her, and the colours you have so far. After that, the next ones you find are her foils. She's Unique across all five: you can have only one Onyxia on the battlefield

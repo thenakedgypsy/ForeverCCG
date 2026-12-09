@@ -351,7 +351,7 @@ TTS:AddCards({
     ["BOSS36"] = {
         id = "BOSS36", name = "Onyxia", cost = "{6}{B}{B}", cmc = 8, color = "B", type = "Creature",
         power = 10, toughness = 10, flying = true, hexproof = true, unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
-        packDrop = "onyxia", packOnly = true, maxCopies = 1, displayId = 8570,
+        packDrop = "onyxia", packCount = 2, packOnly = true, maxCopies = 1, displayId = 8570,
         zone = "Onyxia's Lair", creatureType = "Dragonkin", npcId = 10184,
         etb = { ops = { { op = "destroy", to = "strongest_enemy" } } },
         onAttack = { ops = { { op = "token", id = "TOK19", n = 2 } } },
