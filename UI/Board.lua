@@ -912,7 +912,9 @@ function B:CloseAfterMatch()
     restoreBar:Hide()
     -- An NPC duel was started out in the world, so it closes back to the world
     local enc = TTS.Engine and TTS.Engine.isSolo and TTS.Engine.encounter
-    if enc and enc.kind == "duel" then
+    -- A deck is being picked for the next game (Find Match, a challenge): nothing opens over it
+    local picking = TTS.DeckPicker and TTS.DeckPicker:IsPending()
+    if (enc and enc.kind == "duel") or picking then
         if TTS.MainFrame and TTS.MainFrame.UpdatePlayState then TTS.MainFrame:UpdatePlayState() end
         return
     end

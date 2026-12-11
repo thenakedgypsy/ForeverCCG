@@ -38,7 +38,10 @@ local BASE_H = 126 + slots * ROW_H
 
 P:SetSize(320, BASE_H)
 P:SetPoint("CENTER", 0, 60)
-TTS.SetLayer(P, "DIALOG")
+-- Over every window (DIALOG), under the popups (FULLSCREEN_DIALOG): a window that opens while
+-- a deck is being picked (the solo map, back from a match result accepted late) can't cover it
+TTS.SetLayer(P, "FULLSCREEN")
+P:SetToplevel(true)
 P:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",

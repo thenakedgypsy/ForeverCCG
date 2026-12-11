@@ -543,7 +543,21 @@ S["pvp.unrated.limit"] = "Unrated: you have already played %d rated games agains
 S["pvp.unrated.disconnect"] = "Unrated: your opponent stopped responding."
 S["pvp.unratedShort.limit"] = "Unrated (daily limit)"
 S["pvp.unratedShort.disconnect"] = "Unrated (disconnect)"
-
+-- The collection leaderboard (Systems\Leaderboard.lua)
+S["lb.title"] = "Collection Leaderboard"
+S["lb.button"] = "Leaderboard"
+S["lb.yourRank"] = "Your rank: |cFFFFD200#%d|r of %d known players"
+S["lb.rank"] = "#"
+S["lb.player"] = "Player"
+S["lb.score"] = "Score"
+S["lb.heard"] = "Last heard"
+S["lb.now"] = "now"
+S["lb.minutes"] = "%dm ago"
+S["lb.hours"] = "%dh ago"
+S["lb.days"] = "%dd ago"
+S["lb.showing"] = "%d-%d of %d (scroll for more)"
+S["lb.note"] = "Scores spread between players with the addon, so the board fills in as you meet more."
+S["lb.scoreHint"] = "Click to see the collection leaderboard."
 -- Campfire warmth (Campfire.lua)
 S["campfire.granted"] = "|cFFFF9933[TTSE]|r The warmth of the campfire stays with you: more cards will drop for the next hour."
 S["campfire.left"] = "|cFFFF9933[TTSE]|r Campfire warmth: %s left."

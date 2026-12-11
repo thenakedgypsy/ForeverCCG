@@ -37,11 +37,14 @@ function Layer:Offset()
     return math.max(self.MIN, math.min(self.MAX, v))
 end
 
--- base moved by the setting (kept within BACKGROUND..TOOLTIP)
+-- base moved by the setting (kept within BACKGROUND..FULLSCREEN_DIALOG). TOOLTIP stays out of
+-- reach: the dialogs' secure emote button (UI\Dialog.lua) sits there over their first button,
+-- and a dialog raised to TOOLTIP too could cover it (an Accept / Choose Deck that can't be clicked).
+local TOP = INDEX.FULLSCREEN_DIALOG
 function Layer:Strata(base)
     local i = INDEX[base]
     if not i then return base end
-    return ORDER[math.max(1, math.min(#ORDER, i + self:Offset()))]
+    return ORDER[math.max(1, math.min(TOP, i + self:Offset()))]
 end
 
 local function Depth(f)

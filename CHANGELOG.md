@@ -1,3 +1,7 @@
+## 1.5.2
+*   windows: with Settings > Window layer at its highest, the Accept or Choose Deck button on some popups (Find Match, challenges, match results) couldn't be clicked, so the deck picker never opened. The highest setting now keeps popups just under their buttons
+*   deck picker: now shows above every other window. Accepting an old match result while you choose a deck no longer reopens the solo map over the picker
+
 ## 1.5.1
 *   booster packs: Onyxia now drops two Onyxia's Lair packs each time you defeat her
 *   booster packs: every Dungeons pack you get - from a final dungeon boss, the daily bonus, the Daily Challenge, the Eternity Draft or a tournament - has a 5% chance of coming with a raid pack as well. Before, only packs from final dungeon bosses could turn into a raid pack, and the raid pack took the Dungeons pack's place

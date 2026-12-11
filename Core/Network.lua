@@ -1014,6 +1014,149 @@ function TTS.Net:WhisperOnlineContacts(msg, max, tag)
 end
 
 -- =========================================================================
+-- LEADERBOARD SWAPS
+-- The collection leaderboard (Systems\Leaderboard.lua) spreads like the contact lists: now
+-- and then we send ours to one online contact and ask for theirs.
+--   CONTACT_BOARD:<1 = send me yours>:<name>=<score>=<seconds ago>[=<account tag>],...
+-- (split over messages; the account tag groups alts, Leaderboard.lua)
+-- Each contact gets the whole board (our top BOARD_SHARE) the first time this session, then
+-- only what moved since. One we've never swapped with this session first gets a probe (just
+-- our own score, one message): older builds ignore it, so they aren't sent the rest, and a
+-- build that answers gets the board in return. CONTACT_ messages are background traffic
+-- (TTS.Net:Send), behind challenges and games.
+-- =========================================================================
+do
+    local BOARD_SWAP_EVERY = 120      -- seconds between swaps we start (any contact)
+    local BOARD_SWAP_COOLDOWN = 1800  -- seconds before we start one with the same contact again
+    local BOARD_REPLY_COOLDOWN = 300  -- seconds before we answer the same contact's ask again
+    local BOARD_SHARE = 40            -- entries at most in a whole board
+    -- While the leaderboard window is open it polls (BoardPoll on opening, then faster ticks)
+    local OPEN_SWAP_EVERY = 30        -- seconds between swaps we start while it is open
+    local OPEN_SWAP_COOLDOWN = 300    -- ...with the same contact again (= their reply cooldown)
+    local POLL_SWAPS = 3              -- swaps started at once as it opens
+    local lastBoardSwap = 0
+
+    -- Sends name our board (probe: only our own entry). wantTheirs asks for theirs back.
+    local function SendBoard(name, wantTheirs, probe)
+        local LB = TTS.Leaderboard
+        if not LB then return end
+        local s = ContactState(name:lower())
+        local entries
+        if probe then
+            entries = { MyName() .. "=" .. MyScore() .. "=0=" .. LB:AccountId() }
+        else
+            entries = LB:ShareList(BOARD_SHARE, s.boardSentAt, name)
+            s.boardSentAt = time()
+        end
+        local chunks, current, length = {}, {}, 0
+        for _, entry in ipairs(entries) do
+            if length + #entry + 1 > CONTACT_LIST_CHUNK and #current > 0 then
+                chunks[#chunks + 1] = table.concat(current, ",")
+                current, length = {}, 0
+            end
+            current[#current + 1] = entry
+            length = length + #entry + 1
+        end
+        if #current > 0 or #chunks == 0 then chunks[#chunks + 1] = table.concat(current, ",") end
+        for i, part in ipairs(chunks) do
+            local ask = (i == 1 and wantTheirs) and "1" or "0"
+            TTS:SafeAfter(0.5 + (i - 1) * 0.25, function()
+                TTS.Net:Send(name, "CONTACT_BOARD:" .. ask .. ":" .. part)
+            end)
+        end
+    end
+
+    -- Up to n online contacts we haven't started a swap with for `cooldown` seconds, the ones
+    -- swapped with least lately first
+    local function PickPeers(n, cooldown)
+        local now, list = time(), {}
+        for key, c in pairs(ContactDB()) do
+            local s = contactState[key]
+            if type(c) == "table" and c.name and s and s.lastReached
+                and (now - s.lastReached) <= ONLINE_WINDOW and not SilentOnPing(s, now)
+                and not SameName(c.name, MyName())
+                and now - (s.lastBoardSwap or 0) >= cooldown then
+                list[#list + 1] = { name = c.name, at = s.lastBoardSwap or 0 }
+            end
+        end
+        table.sort(list, function(a, b) return a.at < b.at end)
+        for i = #list, n + 1, -1 do list[i] = nil end
+        return list
+    end
+
+    -- Starts a swap with name (a probe if they haven't answered one this session)
+    local function StartSwap(name)
+        local E = TTS.Engine
+        if E and E.inMatch then return end
+        local s = ContactState(name:lower())
+        s.lastBoardSwap = time()
+        if s.boardCapable then
+            SendBoard(name, true)
+        else
+            s.boardProbing = true
+            SendBoard(name, true, true)
+        end
+    end
+
+    local function BoardOpen()
+        local LB = TTS.Leaderboard
+        return LB and LB.frame and LB.frame:IsShown() or false
+    end
+
+    -- From the background rounds (StartBackgroundPings): every BOARD_SWAP_EVERY, a swap with
+    -- the online contact we've swapped with least lately. While the leaderboard is open,
+    -- every OPEN_SWAP_EVERY, with anyone not swapped with for OPEN_SWAP_COOLDOWN.
+    function TTS.Net:BoardTick()
+        local E = TTS.Engine
+        if not TTS.Leaderboard or (E and E.inMatch) then return end
+        local open = BoardOpen()
+        if time() - lastBoardSwap < (open and OPEN_SWAP_EVERY or BOARD_SWAP_EVERY) then return end
+        local peer = PickPeers(1, open and OPEN_SWAP_COOLDOWN or BOARD_SWAP_COOLDOWN)[1]
+        if not peer then return end
+        lastBoardSwap = time()
+        StartSwap(peer.name)
+    end
+
+    -- The leaderboard was just opened (Leaderboard.lua): pings the contacts that are due, for
+    -- their current scores, and swaps with up to POLL_SWAPS of them straight away (a few
+    -- seconds apart). Opening it again soon after finds them on cooldown and sends little.
+    function TTS.Net:BoardPoll()
+        local E = TTS.Engine
+        if not TTS.Leaderboard or (E and E.inMatch) then return end
+        self:PingContacts()
+        local peers = PickPeers(POLL_SWAPS, OPEN_SWAP_COOLDOWN)
+        if #peers > 0 then lastBoardSwap = time() end
+        for i, peer in ipairs(peers) do
+            TTS:SafeAfter((i - 1) * 3, function() StartSwap(peer.name) end)
+        end
+    end
+
+    -- While it stays open, the background rounds ping like the waiting room does
+    function TTS.Net:BoardOpen() return BoardOpen() end
+
+    -- CONTACT_BOARD from sender (OnReceive)
+    function TTS.Net:OnBoard(msg, sender)
+        local LB = TTS.Leaderboard
+        if not LB then return end
+        local ask, entries = msg:match("^CONTACT_BOARD:(%d):(.*)$")
+        if not ask then return end
+        local s = ContactState(sender:lower())
+        s.boardCapable = true
+        LB:Merge(entries, sender)
+        if s.boardProbing then
+            -- They answered our probe: now they get the board itself
+            s.boardProbing = nil
+            SendBoard(sender, false)
+        elseif ask == "1" and time() - (s.boardReplied or 0) >= BOARD_REPLY_COOLDOWN then
+            s.boardReplied = time()
+            -- We know they take part, so a swap of our own with them can wait
+            s.lastBoardSwap = time()
+            SendBoard(sender, false)
+        end
+    end
+end
+
+-- =========================================================================
 -- CENSUS
 -- Finds everyone with the addon in our party, raid or guild, queued or not, so they show in
 -- the waiting room (and become contacts, which spreads them to other backend realms). The
@@ -1047,6 +1190,7 @@ local function NotePresence(name, queued, score, pvp, onChannel)
     s.queued = queued
     s.score = score or s.score
     s.pvp = pvp or s.pvp
+    if score and TTS.Leaderboard then TTS.Leaderboard:Heard(name, score) end
     if queued then
         NoteContactWaiting(name, score, pvp)
     elseif TTS.WaitingRoom and TTS.WaitingRoom.frame and TTS.WaitingRoom.frame:IsShown() then
@@ -1211,9 +1355,11 @@ function TTS.Net:StartBackgroundPings()
     local function Round()
         local WR = TTS.WaitingRoom
         if not (WR and WR.frame and WR.frame:IsShown()) then
-            TTS.Net:PingContacts(true)
+            -- The leaderboard open: the waiting room's faster pings, for fresh scores
+            TTS.Net:PingContacts(not TTS.Net:BoardOpen())
         end
         TTS.Net:RunCensus(true)
+        TTS.Net:BoardTick()
         TTS:SafeAfter(BACKGROUND_PING_TICK, Round)
     end
     -- First round once the login burst (channel join, addon loading) has settled
@@ -2339,6 +2485,7 @@ function TTS.Net:OnReceive(msg, sender)
         s.lastPresence = s.lastReached
         s.queued = true
         s.pvp = pvp or s.pvp
+        if score and TTS.Leaderboard then TTS.Leaderboard:Heard(pName, tonumber(score)) end
         if TTS.WaitingRoom then
             TTS.WaitingRoom.players[pName] = time()
             if score then TTS.WaitingRoom.scores[pName:lower()] = tonumber(score) end
@@ -2398,6 +2545,7 @@ function TTS.Net:OnReceive(msg, sender)
         s.offlineUntil = nil
         s.queued = (parts[2] == "1")
         s.score = tonumber(parts[3]) or s.score
+        if tonumber(parts[3]) and TTS.Leaderboard then TTS.Leaderboard:Heard(sender, tonumber(parts[3])) end
         local pvp = TTS.PvP.Parse(parts[4], parts[5], parts[6])
         s.pvp = pvp or s.pvp
         if cmd == "CONTACT_PONG" then
@@ -2427,6 +2575,11 @@ function TTS.Net:OnReceive(msg, sender)
         TTS.Net:AddContact(sender)
         MergeSharedContacts(msg:match("^CONTACT_LIST:%d:(.*)$"))
         if reply then SendContactList(sender, false) end
+        return
+
+    elseif cmd == "CONTACT_BOARD" then
+        -- The collection leaderboard (LEADERBOARD SWAPS)
+        TTS.Net:OnBoard(msg, sender)
         return
     end
 

@@ -219,7 +219,7 @@ local SIDE, BTN_H, BTN_GAP, FIRST_Y = 10, 24, 4, -32
 local GRID_BTN_W = (SECTION_W - 2 * SIDE - 12) / 2     -- two to a row, 12 apart
 local STATUS_Y = FIRST_Y - BTN_H - 8                    -- under Build's buttons
 local CAMPFIRE_LINE_H = 16                             -- the campfire bonus line under Collect's button
-local COLLECT_H = -FIRST_Y + BTN_H + CAMPFIRE_LINE_H + 10
+local COLLECT_H = -FIRST_Y + 2 * BTN_H + BTN_GAP + CAMPFIRE_LINE_H + 10   -- two rows of buttons
 local BUILD_H = -STATUS_Y + 34                          -- room for two lines of status
 -- The PvE and PvP sections, one under the other (THE PvE AND PvP SECTIONS, below, which sizes
 -- the Battle section and the window to them as they open and fold)
@@ -233,7 +233,7 @@ M:SetHeight(93 + COLLECT_H + BUILD_H + BATTLE_H + 2 * SECTION_GAP + 34)
 local function RowY(row, top) return (top or FIRST_Y) - (row - 1) * (BTN_H + BTN_GAP) end
 
 -- =========================================================================
--- COLLECT: the Collection Guide, and the collection score in the header
+-- COLLECT: the Collection Guide, packs, the leaderboard, and the collection score in the header
 -- =========================================================================
 local collectSection = CreateSection("main.collect", SECTION_W, COLLECT_H)
 collectSection:SetPoint("TOPLEFT", M, "TOPLEFT", 14, -93)
@@ -253,10 +253,19 @@ function M:RefreshPacksButton()
     if n > 0 then Loc:Bind(packsBtn, "packs.buttonCount", n) else Loc:Bind(packsBtn, "packs.button") end
 end
 
+-- Under them, centred and as wide as they are: the collection leaderboard
+-- (Systems\Leaderboard.lua). Kept on the section rather than in a local (the file's main
+-- chunk is near Lua's 200 locals).
+collectSection.leaderboardBtn = CreatePanelButton("TTS_LeaderboardBtn", collectSection, GRID_BTN_W, BTN_H, "lb.button")
+collectSection.leaderboardBtn:SetPoint("TOP", collectSection, "TOP", 0, RowY(2))
+collectSection.leaderboardBtn:SetScript("OnClick", function()
+    if TTS.Leaderboard then OpenFromMain(TTS.Leaderboard:Open()) end
+end)
+
 -- Under them: the daily bonuses, the campfire bonus (more card drops; running or how long
 -- until the next) and the daily dungeon pack, one timer once both are had (UpdateTimers, below)
 local campfireLabel = collectSection:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-campfireLabel:SetPoint("TOP", collectSection, "TOP", 0, RowY(1) - BTN_H - 4)
+campfireLabel:SetPoint("TOP", collectSection, "TOP", 0, RowY(2) - BTN_H - 4)
 campfireLabel:SetWidth(SECTION_W - 2 * SIDE)
 campfireLabel:SetJustifyH("CENTER")
 guideBtn:SetScript("OnClick", function()
@@ -267,6 +276,24 @@ end)
 local scoreLabel = collectSection:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 scoreLabel:SetPoint("TOPRIGHT", collectSection, "TOPRIGHT", -SIDE, -9)
 scoreLabel:SetJustifyH("RIGHT")
+-- Clicking it opens the collection leaderboard (Systems\Leaderboard.lua). Kept on the
+-- section rather than in a local (the file's main chunk is near Lua's 200 locals).
+collectSection.scoreBtn = CreateFrame("Button", nil, collectSection)
+collectSection.scoreBtn:SetAllPoints(scoreLabel)
+collectSection.scoreBtn:SetScript("OnClick", function()
+    if TTS.Leaderboard then OpenFromMain(TTS.Leaderboard:Open()) end
+end)
+collectSection.scoreBtn:SetScript("OnEnter", function(self)
+    scoreLabel:SetTextColor(1, 1, 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(L("lb.title"), 1, 0.82, 0)
+    GameTooltip:AddLine(L("lb.scoreHint"), 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+collectSection.scoreBtn:SetScript("OnLeave", function()
+    scoreLabel:SetTextColor(1, 0.82, 0)
+    GameTooltip:Hide()
+end)
 
 -- =========================================================================
 -- BUILD: the Deckbuilder, the rules, and whether a deck is ready to play
@@ -706,7 +733,8 @@ end
         f.height = f.open()
         tops[#tops + 1] = f
     end
-    Top(collectSection, "collect", COLLECT_H, { scoreLabel })
+    Top(collectSection, "collect", COLLECT_H, { scoreLabel, collectSection.scoreBtn })
+    collectSection.scoreBtn:SetFrameLevel(collectSection.fold.toggle:GetFrameLevel() + 1)
     Top(buildSection, "build", BUILD_H, {})
     Top(battleSection, "battle", function() return battleOpen end, { ratingLabel })
     Relayout()
@@ -1031,6 +1059,9 @@ SlashCmdList["TRAGIC"] = function(msg)
     elseif cmd == "critters" then
         -- How many critters this account has killed (Systems\Critters.lua), for testing
         DEFAULT_CHAT_FRAME:AddMessage("|cFFFFD200[TTSE]|r Critters killed: " .. (TTS.Critters and TTS.Critters:Kills() or 0))
+    elseif cmd == "top" or cmd == "leaderboard" or cmd == "lb" then
+        -- The collection leaderboard (Systems\Leaderboard.lua)
+        if TTS.Leaderboard then TTS.Leaderboard:Toggle() end
     elseif cmd == "resume" then
         -- A game saved by a /reload (Core\Resume.lua): offered again if the popup was closed
         if not (TTS.Resume and TTS.Resume:Offer()) then DEFAULT_CHAT_FRAME:AddMessage(L("resume.none")) end
