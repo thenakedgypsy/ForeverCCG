@@ -409,7 +409,7 @@ TTS:AddCards({
     -- and its frame is Textures\Cards\card_frame_rainbow*.png (UI\Board.lua), the black one
     -- until that's there. Same uniqueGroup: still one Onyxia on the battlefield.
     ["BOSS41"] = {
-        id = "BOSS41", name = "Onyxia", cost = "{3}{B}{R}{W}{U}{G}", cmc = 8, color = "B", type = "Creature",
+        id = "BOSS41", name = "Onyxia", cost = "{1}{B}{R}{W}{U}{G}", cmc = 6, color = "B", type = "Creature",
         power = 12, toughness = 12, flying = true, haste = true, vigilance = true, lifelink = true, hexproof = true,
         unique = true, uniqueGroup = "ONYXIA", isMob = true, isBoss = true,
         packOnly = true, maxCopies = 1, displayId = 8570, alwaysFoil = true, rainbow = true,
@@ -423,5 +423,74 @@ TTS:AddCards({
         onAttack = { ops = { { op = "token", id = "TOK19", n = 2 } } },
         modelCam = { zoom = 0.45, camScale = 1.10, z = -0.08, rotation = -0.20 },
         text = "Unique. Airborne. Charge. Vigilant. Leech. Anti-Magic. Arrival: Destroy the enemy denizen with the most power, then deal 3 damage to each enemy denizen. Draw 2. Aggro: Spawn: 2 Onyxian Whelp Adds (1/1, Airborne)."
+    },
+
+    -- The Barrow Deeps: Sonya Darkhallow, its final boss and its pack's chase card
+    -- (Systems\Packs.lua P.TYPES). One copy, only from Barrow Deeps packs. raidFinal: her kill
+    -- always gives a pack (Packs.lua RAID KILLS). 278397 is a second Sonya with the same model.
+    ["BOSS42"] = {
+        id = "BOSS42", name = "Sonya Darkhallow", cost = "{5}{B}{B}", cmc = 7, color = "B", type = "Creature",
+        power = 7, toughness = 6, haste = true, firstStrike = true, unblockable = true, unique = true,
+        isMob = true, isBoss = true, packOnly = true, raidFinal = true, maxCopies = 1, displayId = 142071,
+        zone = "The Barrow Deeps", creatureType = "Humanoid", npcId = 259912, npcIds = { 278397 },
+        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 2 } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Charge. Ambush. Stealth. Arrival: Deal 2 damage to each enemy denizen."
+    },
+
+    -- Hyjal Summit: the Wild King's four forms, its pack's chase cards. One copy of each, only
+    -- from Hyjal Summit packs; uniqueGroup: one Wild King on the battlefield. Owning all four
+    -- gives Valdrus Blackthorne himself (BOSS47). Forms matched to npc ids by Wowhead's model
+    -- pictures (2026-12-14).
+    ["BOSS43"] = {   -- Dread Raven Form: Dreadful Screech
+        id = "BOSS43", name = "The Wild King", cost = "{5}{B}{B}", cmc = 7, color = "B", type = "Creature",
+        power = 7, toughness = 6, flying = true, unique = true, uniqueGroup = "WILDKING",
+        isMob = true, isBoss = true, packOnly = true, raidFinal = true, maxCopies = 1, displayId = 139553,
+        zone = "Hyjal Summit", creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 256409,
+        etb = { ops = { { op = "tap", to = "enemy_creatures" } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Airborne. Arrival: Exhaust each enemy denizen."
+    },
+    ["BOSS44"] = {   -- Spider Form
+        id = "BOSS44", name = "The Wild King", cost = "{5}{G}{G}", cmc = 7, color = "G", type = "Creature",
+        power = 6, toughness = 8, reach = true, deathtouch = true, unique = true, uniqueGroup = "WILDKING",
+        isMob = true, isBoss = true, packOnly = true, raidFinal = true, maxCopies = 1, displayId = 139559,
+        zone = "Hyjal Summit", creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 256411,
+        etb = { ops = { { op = "freeze", to = "strongest_enemy" } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Ranged. Execute. Arrival: Freeze the enemy denizen with the highest power."
+    },
+    ["BOSS45"] = {   -- Thunder Lizard Form: Chain Lightning
+        id = "BOSS45", name = "The Wild King", cost = "{5}{U}{U}", cmc = 7, color = "U", type = "Creature",
+        power = 7, toughness = 7, trample = true, unique = true, uniqueGroup = "WILDKING",
+        isMob = true, isBoss = true, packOnly = true, raidFinal = true, maxCopies = 1, displayId = 139561,
+        zone = "Hyjal Summit", creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 256412,
+        etb = { ops = { { op = "damage", to = "enemy_creatures", n = 2 }, { op = "damage", to = "enemy_player", n = 2 } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Cleave. Arrival: Deal 2 damage to each enemy denizen and to the opponent."
+    },
+    ["BOSS46"] = {   -- Wild Form: the Wild Gods in one
+        id = "BOSS46", name = "The Wild King", cost = "{5}{R}{R}", cmc = 7, color = "R", type = "Creature",
+        power = 8, toughness = 7, haste = true, trample = true, enrage = true, unique = true, uniqueGroup = "WILDKING",
+        isMob = true, isBoss = true, packOnly = true, raidFinal = true, maxCopies = 1, displayId = 139660,
+        zone = "Hyjal Summit", creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 256466,
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Charge. Cleave. Enrage."
+    },
+
+    -- Valdrus Blackthorne, the Wild King himself: given the moment all four forms are owned
+    -- (collectSet, Systems\Packs.lua COMPLETED SETS), never found in a pack or from a kill.
+    -- Carries the npc id of the one fought (kill credit and loot), so his kill gives its pack.
+    ["BOSS47"] = {
+        id = "BOSS47", name = "Valdrus Blackthorne", cost = "{1}{B}{G}{U}{R}{W}", cmc = 6, color = "G", type = "Creature",
+        power = 11, toughness = 11, flying = true, reach = true, haste = true, trample = true, deathtouch = true,
+        unique = true, uniqueGroup = "WILDKING", isMob = true, isBoss = true, packOnly = true, raidFinal = true,
+        maxCopies = 1, displayId = 136172, alwaysFoil = true, rainbow = true,   -- (all five colours: the rainbow frame, as BOSS41)
+        collectSet = { "BOSS43", "BOSS44", "BOSS45", "BOSS46" },
+        setPreviewMsg = "packs.setPreviewWildKing", setCompleteMsg = "packs.setCompleteWildKing",
+        zone = "Hyjal Summit", creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 250079,
+        etb = { ops = { { op = "tap", to = "enemy_creatures" }, { op = "damage", to = "enemy_creatures", n = 3 } } },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Unique. Airborne. Ranged. Charge. Cleave. Execute. Arrival: Exhaust each enemy denizen, then deal 3 damage to each enemy denizen."
     },
 })

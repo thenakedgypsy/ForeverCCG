@@ -1,3 +1,26 @@
+## 1.6.0
+*   new: two raids from WoW Forever, The Barrow Deeps and Hyjal Summit, each with its own booster pack. A pack's last two cards come from its raid's own cards, which you can't get any other way: 35 for each raid, every boss and many of the creatures. Bosses turn up a quarter as often as the rest
+*   new: every creature in the two raids can drop its raid's pack, card or not. Final bosses always drop one, other bosses have a 25% chance, and the rest 1%
+*   new: Sonya Darkhallow, the Barrow Deeps' final boss, at 7 mana. She comes only from Barrow Deeps packs, at Onyxia's odds: rare, but more likely with every pack that misses
+*   new: The Wild King, Hyjal Summit's final boss, in four cards, one for each of his forms: Dread Raven, Spider, Thunder Lizard and Wild Form. They come only from Hyjal Summit packs, at Onyxia's odds, and you can own one of each. Only one Wild King can be on the battlefield at a time. Collect all four and Valdrus Blackthorne himself joins them: 11/11 at {1} and one of each mana, always foil
+*   new: the Barrow Deeps and Hyjal Summit in the campaign. In each you fight several of the raid's bosses one after another, ending with its final boss. Win Winterspring to open the Barrow Deeps, which brings a Blizzard every third turn, and Mount Hyjal to open Hyjal Summit, where the Wild King's Dreamfall hurts everything you have. They reward Thera Duskwhisper and the Ancient of War, and don't count towards the campaign prizes
+*   new: 20 raid Gear Cards made from the raids' loot - 6 from Onyxia's Lair (Deathbringer, Vis'kag the Bloodletter...), 6 from the Barrow Deeps (Hexcalibur, Chillhowl's Dominion...) and 8 from Hyjal Summit (Dreampiercer, Wyr'raendor...). They come only from their raid's packs: one pack in four has one in place of a random card. They count with your Gear Cards in the collection score
+*   gift: everyone who played before 1.6 gets a free Barrow Deeps pack and a free Hyjal Summit pack
+*   booster packs: each Dungeons pack you get now rolls 5% for each raid's pack (Onyxia's Lair, the Barrow Deeps and Hyjal Summit), and still brings at most one raid pack
+*   keywords: Fire Shield is now Thorns. It works as before
+*   cards: Thorns (Druid) now permanently gives +0/+1 and Thorns 2 (was +1/+1 and Execute)
+*   professions: profession cards drop far more often once your skill is 300 - about three times a yellow node's chance, whatever you gather, craft or catch
+*   collection guide: a Professions tab, listing each profession's cards by the skill they need. Profession cards no longer show under the zones. The window is a little wider
+*   collection score: profession cards are now counted on their own, collected and mastered, instead of with Gear Cards. Your score doesn't change
+*   quicksave: the button has moved from the Deckbuilder to the main window, under Options
+*   cards: the rainbow Onyxia now costs {1} and one of each mana (was {3})
+*   onyxia: killing a creature whose card only comes from packs (Onyxia) no longer rolls for its foil
+
+## 1.5.3
+*   new: a collection leaderboard. Open it with the Leaderboard button in the Collect section, by clicking your Collection Score, or with /tragic top. It shows your rank and the highest collection scores you know of, with how long ago each was heard
+*   leaderboard: there's no central server, so scores spread between players with the addon. You learn the scores of players you meet, and swap leaderboards with them now and then, so players you've never met turn up too, and it fills in the more people you meet. Opening it asks the players online with you for their latest scores
+*   leaderboard: each player has one place, under the character they were last on. Their other characters aren't shown or shared
+
 ## 1.5.2
 *   windows: with Settings > Window layer at its highest, the Accept or Choose Deck button on some popups (Find Match, challenges, match results) couldn't be clicked, so the deck picker never opened. The highest setting now keeps popups just under their buttons
 *   deck picker: now shows above every other window. Accepting an old match result while you choose a deck no longer reopens the solo map over the picker

@@ -195,7 +195,11 @@ function TTS:CardHow(card)
     if card.unlockOnDeath then return L("link.dieToUnlock") end
     if card.critterUnlock then return L("link.critterSecret") end
     if card.collectSet then return L("link.collectSet", TTS:CardName(card)) end
-    if card.packOnly and card.packDrop and TTS.Packs then return L("link.packOnly", TTS.Packs:Name(card.packDrop)) end
+    if card.packOnly and TTS.Packs then
+        -- (a raid's own cards and Gear: from their raid's packs, the zone saying which)
+        local key = card.packDrop or TTS.Packs:PackOfCard(card)
+        if key then return L("link.packOnly", TTS.Packs:Name(key)) end
+    end
     -- dropsFrom: copies come from killing another NPC (Sneed's Shredder from Sneed)
     local victim = TTS:CardName(card.dropsFrom and TTS.Cards[card.dropsFrom.card] or card)
     if not card.zone then return L("link.defeat", victim) end

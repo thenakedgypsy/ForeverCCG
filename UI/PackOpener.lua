@@ -534,7 +534,7 @@ local function RefreshSetPreview()
         p.sub:SetText("")
         return
     end
-    p.label:SetText(L("packs.setPreview"))
+    p.label:SetText(L(card.setPreviewMsg or "packs.setPreview"))
     local have, icons = 0, ""
     for _, id in ipairs(card.collectSet) do
         local c = TTS.Cards[id]
@@ -594,7 +594,13 @@ Refresh = function()
         lines[#lines + 1] = "|cFFFF6060" .. L("packs.disabledInfo") .. "|r"
     elseif t.raid then
         local raidName = Loc:Term("zone", t.raid)
-        lines[#lines + 1] = L("packs.dropsFrom.raid", raidName)
+        if t.kills then
+            -- Every creature there can drop it (Packs.lua RAID KILLS)
+            lines[#lines + 1] = L("packs.dropsFrom.raidKills", raidName, P.RAID_KILL_CHANCE.boss * 100 + 0.5,
+                ("%g"):format(P.RAID_KILL_CHANCE.mob * 100))
+        else
+            lines[#lines + 1] = L("packs.dropsFrom.raid", raidName)
+        end
         lines[#lines + 1] = L("packs.dropsFrom.dungeonRaid", P.RAID_PACK_CHANCE * 100 + 0.5)
         lines[#lines + 1] = ""
         if t.guaranteedType then
@@ -611,7 +617,9 @@ Refresh = function()
         local chance, cards, asFoil = P:ChaseChance(selected)
         if chance then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = "|cFFFF8040" .. L(asFoil and "packs.chaseFoil" or "packs.chase", TTS:CardName(cards[1]),
+            local chase = t.chase
+            local msg = asFoil and (chase.foilMsg or "packs.chaseFoil") or (chase.msg or "packs.chase")
+            lines[#lines + 1] = "|cFFFF8040" .. L(msg, TTS:CardName(cards[1]),
                 #cards, ("%.1f"):format(chance)) .. "|r"
         end
     else

@@ -97,7 +97,7 @@ TT.KEYWORDS = {
     enrage      = { name = "Enrage",        text = "Gets +2/+0 for each damage marked on it: the more hurt it is, the harder it hits. Damage wears off at the end of the turn, and so does the bonus." },
     blink       = { name = "Blink",         text = "After combat in which it attacked, if it survived, it returns to its owner's hand, and the Gear on it returns to its controller's hand too. An Add disappears instead." },
     support     = { name = "Support",       text = "Can block an attacker alongside other blockers. Each blocker deals its full combat damage to the attacker, while the attacker picks the order it hits them in: each takes enough to kill it before the next takes any." },
-    fireShield  = { name = "Fire Shield",   text = "Fire Shield X: a denizen that blocks it, or that it blocks, takes X extra damage in that combat, even if this denizen doesn't survive to strike." },
+    fireShield  = { name = "Thorns",        text = "Thorns X: a denizen that blocks it, or that it blocks, takes X extra damage in that combat, even if this denizen doesn't survive to strike." },
     sunder      = { name = "Sunder",        text = "Sunder X: a denizen it deals combat damage to loses 1 toughness at the start of each of the next X turns of this denizen's controller." },
     chainPull   = { name = "Chain Pull",    text = "When it arrives, search your deck for a denizen of its faction (or, without one, its creature type) with a different name. Reveal it and put it in your hand, then shuffle your deck." },
     -- Shown for cards with a rally (card.rally); on the card it reads "Defias Kinsmanship:" over "+1/+1"
@@ -424,7 +424,12 @@ function TTS:CardRulesText(card, onCard, perm, isRemote)
     end
     if gained then
         local names = {}
-        for i, kw in ipairs(gained) do names[i] = TT:Def("keyword", kw, "name") end
+        for i, kw in ipairs(gained) do
+            names[i] = TT:Def("keyword", kw, "name")
+            -- a numbered keyword shows its number (Thorns 2)
+            local n = TTS.Engine:HasKeyword(perm, isRemote, kw)
+            if type(n) == "number" then names[i] = names[i] .. " " .. n end
+        end
         local stop = Loc.code == "zhCN" and "。" or ". "
         local line = gainedColor .. table.concat(names, stop) .. (stop:gsub(" $", "")) .. "|r"
         text = text ~= "" and (line .. "\n" .. text) or line
@@ -848,9 +853,9 @@ end
 local function KeywordPanels(card, ctx)
     local specs, seen = {}, {}
     local E = TTS.Engine
-    local function add(kw, note)
+    local function add(kw, note, amount)
         if seen[kw] then return end
-        local spec = TT:KeywordPanel(kw, note, card[kw])
+        local spec = TT:KeywordPanel(kw, note, amount or card[kw])
         if spec then
             seen[kw] = true
             table.insert(specs, spec)
@@ -863,8 +868,9 @@ local function KeywordPanels(card, ctx)
             local r = card.rally
             if r then add(kw, L("tt.rally", Signed(r.p) .. "/" .. Signed(r.t), TagValue(r.tag, r.value))) end
         elseif ctx.perm and E and E.HasKeyword then
-            if E:HasKeyword(ctx.perm, ctx.isRemote, kw) then
-                add(kw, (not card[kw]) and L("tt.kwGranted") or nil)
+            local has = E:HasKeyword(ctx.perm, ctx.isRemote, kw)
+            if has then
+                add(kw, (not card[kw]) and L("tt.kwGranted") or nil, type(has) == "number" and has or nil)
             elseif card[kw] then
                 add(kw, L(kw == "shielded" and "tt.kwShieldUsed" or "tt.kwSwitchedOff"))
             end
@@ -876,6 +882,7 @@ local function KeywordPanels(card, ctx)
     -- Keywords this card hands out
     for _, op in ipairs((card.effect and card.effect.ops) or {}) do
         for _, kw in ipairs(op.kw or {}) do add(kw, L(op.perm and "tt.kwGearGrants" or "tt.kwSpellGrants")) end
+        for kw, n in pairs(op.kwN or {}) do add(kw, L(op.perm and "tt.kwGearGrants" or "tt.kwSpellGrants"), n) end
         if op.op == "shielded" then add("shielded", L("tt.kwSpellGrantsShield")) end
     end
     local a = card.anthem

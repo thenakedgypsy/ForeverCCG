@@ -167,4 +167,46 @@ TTS:AddCards({
         creatureType = "Dragonkin",
         text = "Every 10 you find hatch into an Onyxia's Lair booster pack."
     },
+    ["TOK21"] = {   -- Well of Sorrow (The Barrow Deeps): Summon Tears
+        id = "TOK21", name = "Corrupted Tear", cost = "", cmc = 0, color = "U", type = "Creature",
+        power = 2, toughness = 2, isToken = true, displayId = 144303,
+        creatureType = "Elemental",
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = ""
+    },
+    ["TOK22"] = {   -- Del'lynar Songwood (The Barrow Deeps): his images, immune to all damage
+        id = "TOK22", name = "Arcane Image", cost = "", cmc = 0, color = "U", type = "Creature",
+        power = 1, toughness = 1, shielded = true, defender = true, isToken = true, displayId = 142070,
+        creatureType = "Humanoid",
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Absorb. Protection."
+    },
+    ["TOK23"] = {   -- Deathvenom Spider (The Barrow Deeps)
+        id = "TOK23", name = "Deathvenom Spiderling", cost = "", cmc = 0, color = "B", type = "Creature",
+        power = 1, toughness = 1, isToken = true, displayId = 2433,
+        creatureType = "Beast",
+        modelCam = { zoom = 0.80, camScale = 0.75, z = -0.10, rotation = 0.15 },
+        text = ""
+    },
+    ["TOK24"] = {   -- Deepfrost Matriarch (The Barrow Deeps)
+        id = "TOK24", name = "Deepfrost Spiderling", cost = "", cmc = 0, color = "U", type = "Creature",
+        power = 1, toughness = 1, isToken = true, displayId = 15937,
+        creatureType = "Beast",
+        modelCam = { zoom = 0.80, camScale = 0.75, z = -0.10, rotation = 0.15 },
+        text = ""
+    },
+    ["TOK25"] = {   -- Old Gloomlurker (Hyjal Summit): Beseech the Mists
+        id = "TOK25", name = "Mist-Forgotten Horror", cost = "", cmc = 0, color = "B", type = "Creature",
+        power = 3, toughness = 3, isToken = true, displayId = 140156,
+        creatureType = "Elemental",
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = ""
+    },
+    ["TOK26"] = {   -- Kathris the Haunted (Hyjal Summit)
+        id = "TOK26", name = "Fragmented Soul", cost = "", cmc = 0, color = "B", type = "Creature",
+        power = 1, toughness = 1, isToken = true, displayId = 142876,
+        creatureType = "Undead",
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = ""
+    },
 })

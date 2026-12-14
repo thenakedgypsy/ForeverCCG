@@ -181,6 +181,23 @@ optionsBtn:SetScript("OnClick", function()
     end
 end)
 
+-- Quicksave, under Options (beside it would cover the logo): the client writes saved data only at logout, /reload or
+-- quitting, so a crash loses everything since. A reload writes it. Not mid-match (the reload
+-- would end it). Kept on M rather than in a local (the file's main chunk is near Lua's 200).
+M.quicksaveBtn = CreatePanelButton("TTS_QuicksaveBtn", M, 72, 20, "db.quicksave")
+M.quicksaveBtn:SetPoint("TOPRIGHT", optionsBtn, "BOTTOMRIGHT", 0, -2)
+M.quicksaveBtn:SetScript("OnClick", function()
+    if TTS.Engine and TTS.Engine.inMatch then return end
+    ReloadUI()
+end)
+M.quicksaveBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(L("db.quicksaveTip"), 1, 0.82, 0)
+    GameTooltip:AddLine(L("db.quicksaveTip.desc"), 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+M.quicksaveBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 -- The add-on version, bottom-right of the title strip under the buttons (TTS.VERSION comes
 -- from the toc, set in Network.lua, which loads first)
 local versionLabel = M:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

@@ -57,9 +57,9 @@ TTS:AddCards({
     },
     ["DRU08"] = {
         id = "DRU08", name = "Thorns", cost = "{G}", cmc = 1, color = "G", type = "Sorcery", class = "Druid",
-        text = "Target denizen you control permanently gets +1/+1 and gains Execute.",
+        text = "Target denizen you control permanently gets +0/+1 and gains Thorns 2.",
         art = "Interface\\Icons\\Spell_Nature_Thorns",
-        effect = { target = "friendly_creature", ops = { { op = "buff", to = "target", p = 1, t = 1, kw = { "deathtouch" }, perm = true } } }
+        effect = { target = "friendly_creature", ops = { { op = "buff", to = "target", t = 1, kwN = { fireShield = 2 }, perm = true } } }
     },
     ["DRU09"] = {
         id = "DRU09", name = "Innervate", cost = "{G}", cmc = 1, color = "G", type = "Sorcery", class = "Druid",

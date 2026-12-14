@@ -42,6 +42,9 @@ P.FOIL_CHANCE = { 0.05, 0.20 }
 P.RANDOM_FOIL_CHANCE = 0.02
 -- A rare spawn (card.rareSpawn) is this likely to be drawn as any other card of its pool
 P.RARE_SPAWN_WEIGHT = 0.25
+-- Chance of a raid pack having one of its raid's Gear Cards (Cards\Raids\RaidGear.lua) in
+-- place of one of its random cards (RAID GEAR, in P:Roll)
+P.RAID_GEAR_CHANCE = 0.25
 
 local TEX = "Interface\\AddOns\\ForeverCCG\\Textures\\Packs\\pack_%s_%s.png"
 
@@ -51,6 +54,9 @@ local TEX = "Interface\\AddOns\\ForeverCCG\\Textures\\Packs\\pack_%s_%s.png"
 -- chase = { cards, base, step }: packOnly cards, one of which can take the last slot (CHASE CARDS).
 -- egg = { card, chance, per }: any card of the pack can be an egg instead (`chance` each; never
 -- the chase card); every `per` eggs give another pack of the kind (EGGS, below).
+-- chase.msg / chase.foilMsg: the pack window's line about them (packs.chase / packs.chaseFoil).
+-- kills = true: every creature of the raid can drop the pack, not only a packDrop boss
+-- (RAID KILLS, below).
 -- disabled = true: listed as "Coming soon": not dropped (P:RollRaidBonus) or opened (the raid
 -- packs, until their raids have cards). Remove it to switch a pack on.
 P.TYPES = {
@@ -61,8 +67,16 @@ P.TYPES = {
         chase = { cards = { "BOSS36", "BOSS37", "BOSS38", "BOSS39", "BOSS40" }, base = 0.5, step = 0.1 },
         -- 10% a card: half an egg a pack, so a free pack about every 20
         egg = { card = "TOK20", chance = 0.10, per = 10 } },
-    { key = "barrow", raid = "Barrow Deeps",  disabled = true },
-    { key = "hyjal",  raid = "Hyjal Summit",  disabled = true },
+    -- Sonya Darkhallow at Onyxia's odds (Cards\Bosses.lua BOSS42); the guaranteed slots hold
+    -- the raid's own pack-only cards (Cards\Raids\BarrowDeeps.lua)
+    { key = "barrow", raid = "The Barrow Deeps", kills = true,
+        chase = { cards = { "BOSS42" }, base = 0.5, step = 0.1,
+            msg = "packs.chaseSonya", foilMsg = "packs.chaseFoilSonya" } },
+    -- The Wild King's four forms at Onyxia's odds (BOSS43-BOSS46); all four give Valdrus
+    -- Blackthorne himself (BOSS47, collectSet)
+    { key = "hyjal", raid = "Hyjal Summit", kills = true,
+        chase = { cards = { "BOSS43", "BOSS44", "BOSS45", "BOSS46" }, base = 0.5, step = 0.1,
+            msg = "packs.chaseWildKing", foilMsg = "packs.chaseFoilWildKing" } },
 }
 P.BY_KEY = {}
 local RAID_ZONES = {}
@@ -96,10 +110,24 @@ local function IsDungeonZone(zone)
     return TTS.BossTracker and TTS.BossTracker.IsDungeonZone and TTS.BossTracker:IsDungeonZone(zone) or false
 end
 
+-- A chase card of any pack kind (CHASE CARDS)
+local CHASE_IDS = {}
+for _, t in ipairs(P.TYPES) do
+    for _, id in ipairs(t.chase and t.chase.cards or {}) do CHASE_IDS[id] = true end
+end
+
+-- A raid's own pack-only card (the Barrow Deeps' and Hyjal Summit's): it never drops from a
+-- kill, and comes only from its own raid's pack, in the guaranteed slots. Not a chase card,
+-- and not a set's reward (the rainbow Onyxia, Valdrus Blackthorne)
+local function RaidPackOnly(card)
+    return card.packOnly == true and IsRaidZone(card.zone) and not CHASE_IDS[card.id] and not card.collectSet
+end
+
 -- Never the cards earned some other way: solo encounter rewards (isReward), NPC gifts,
 -- professions, prizes, the beta card, heroes, Settlements, tokens, death unlocks
 local function Packable(card)
-    if not (card.isMob and card.zone) or card.packOnly then return false end
+    if not (card.isMob and card.zone) then return false end
+    if card.packOnly and not RaidPackOnly(card) then return false end
     if card.isReward or card.isGift or card.isProfession or card.isPrize or card.isBeta or card.campaignPrize
         or card.isHero or card.isToken or card.unlockOnDeath or card.type == "Settlement" then
         return false
@@ -120,13 +148,18 @@ end
 local pools
 local function Pools()
     if pools then return pools end
-    pools = { zone = {}, dungeon = {}, instance = {}, raid = {}, type = {} }
+    pools = { zone = {}, dungeon = {}, instance = {}, raid = {}, type = {}, gear = {} }
     local ids = {}
     for id in pairs(TTS.Cards or {}) do ids[#ids + 1] = id end
     table.sort(ids)   -- a fixed order, so the same random numbers give the same pack
     for _, id in ipairs(ids) do
         local card = TTS.Cards[id]
-        if Packable(card) then
+        -- A raid's Gear (card.raidGear): only ever the raid pack's gear slot (RAID GEAR)
+        if card.raidGear and IsRaidZone(card.zone) then
+            local key = card.zone:lower()
+            pools.gear[key] = pools.gear[key] or {}
+            table.insert(pools.gear[key], card)
+        elseif Packable(card) then
             local kind = P:KindOf(card)
             if kind == "raid" then
                 local key = card.zone:lower()
@@ -135,8 +168,11 @@ local function Pools()
             else
                 table.insert(pools[kind], card)
             end
-            if kind ~= "zone" then table.insert(pools.instance, card) end
-            if card.creatureType then
+            -- (a raid's pack-only cards stay in their own raid's pool: no random slots, and
+            -- not Onyxia's Dragonkin slots)
+            local own = RaidPackOnly(card)
+            if kind ~= "zone" and not own then table.insert(pools.instance, card) end
+            if card.creatureType and not own then
                 pools.type[card.creatureType] = pools.type[card.creatureType] or {}
                 table.insert(pools.type[card.creatureType], card)
             end
@@ -159,8 +195,11 @@ function P:IsRaidCard(card)
 end
 
 -- How likely a card is to be drawn against an ordinary one of its pool (rare spawns:
--- card.rareSpawn, in zones and dungeons alike, come up less often)
+-- card.rareSpawn, in zones and dungeons alike, come up less often; so do a raid's bosses,
+-- card.raidBoss)
+P.RAID_BOSS_WEIGHT = 0.25
 local function DrawWeight(card)
+    if card.raidBoss then return P.RAID_BOSS_WEIGHT end
     return card.rareSpawn and P.RARE_SPAWN_WEIGHT or 1
 end
 
@@ -226,6 +265,15 @@ function P:ChaseChance(key)
     return math.min(100, chase.base + chase.step * ChaseMisses(key)), cards, asFoil
 end
 
+-- The pack kind of a raid card's raid (its zone), or nil
+function P:PackOfCard(card)
+    local zone = card and card.zone and card.zone:lower()
+    for _, t in ipairs(self.TYPES) do
+        if t.raid and t.raid:lower() == zone then return t.key end
+    end
+    return nil
+end
+
 -- Whether `card` is one of the chase cards of `key`
 function P:IsChaseCard(key, card)
     local t = self.BY_KEY[key]
@@ -280,6 +328,16 @@ function P:Roll(key)
         if card then
             local foil = sureFoil or math.random() < (self.FOIL_CHANCE[g] or 0)
             out[#out + 1] = { card = card, kind = self:KindOf(card), guaranteed = true, foil = foil }
+        end
+    end
+    -- RAID GEAR: now and then one of the random cards is one of the raid's Gear Cards instead
+    local gear = t.raid and pp.gear[t.raid:lower()]
+    if gear and #gear > 0 and math.random() < self.RAID_GEAR_CHANCE then
+        local slots = {}
+        for i, entry in ipairs(out) do if not entry.guaranteed then slots[#slots + 1] = i end end
+        local card = #slots > 0 and Draw(gear, taken)
+        if card then
+            out[slots[math.random(#slots)]] = { card = card, kind = "raid", foil = math.random() < self.RANDOM_FOIL_CHANCE }
         end
     end
     -- Eggs: any card but the chase card can be one instead
@@ -444,7 +502,7 @@ function P:CheckSets()
                 TTS_KilledBosses[card.id] = max
                 if TTS.MarkCardNew then TTS:MarkCardNew(card.id) end
                 local link = TTS.CardLink and TTS:CardLink(card.id, card.alwaysFoil) or TTS:CardName(card)
-                Say(L("packs.setComplete", link))
+                Say(L(card.setCompleteMsg or "packs.setComplete", link))
                 if TTS.CardToast then TTS.CardToast:OnCopy(card, max) end
             end
         end
@@ -592,8 +650,9 @@ function P:Give(key, from, n)
     return true
 end
 
--- RAID_PACK_CHANCE for each Dungeons pack gained: a raid pack as well, picked from the raid
--- packs that can be opened. Any other kind of pack comes alone.
+-- Each Dungeons pack gained rolls RAID_PACK_CHANCE for each raid pack that can be opened, in
+-- a random order: the first that comes up is given, and that's all. One raid pack at most
+-- each time Dungeons packs are given, however many. Any other kind of pack comes alone.
 P.RAID_PACK_CHANCE = 0.05
 
 function P:RollRaidBonus(key, from, n)
@@ -602,15 +661,19 @@ function P:RollRaidBonus(key, from, n)
     for _, t in ipairs(self.TYPES) do
         if t.raid and not t.disabled then raids[#raids + 1] = t.key end
     end
-    if #raids == 0 then return end
-    local won = {}   -- raid key -> packs won
     for _ = 1, n or 1 do
-        if math.random() < self.RAID_PACK_CHANCE then
-            local k = raids[math.random(#raids)]
-            won[k] = (won[k] or 0) + 1
+        -- shuffled, so no raid's pack is first in line every time
+        for i = #raids, 2, -1 do
+            local j = math.random(i)
+            raids[i], raids[j] = raids[j], raids[i]
+        end
+        for _, k in ipairs(raids) do
+            if math.random() < self.RAID_PACK_CHANCE then
+                self:Give(k, from, 1)
+                return
+            end
         end
     end
-    for k, count in pairs(won) do self:Give(k, from, count) end
 end
 
 -- (card.packCount: packs a kill gives, default 1; Onyxia gives 2)
@@ -647,8 +710,16 @@ end
 -- =========================================================================
 local ONYXIA_GIFT = "onyxia"
 
+-- =========================================================================
+-- RAID GIFT (1.6): a free Barrow Deeps pack and a free Hyjal Summit pack for every account
+-- that had the add-on before 1.6. Decided once, on the first load of 1.6, before the Onyxia
+-- gift and the welcome pack (TTS_Packs.raidGift16: true = given, false = not due), so a new
+-- player's gifts being decided this load don't count; a decided Onyxia gift does (1.5 on).
+-- =========================================================================
+local RAID_GIFTS = { "barrow", "hyjal" }
+
 local function HadAddonBefore(store)
-    return store.welcomePack ~= nil or HadCollection()
+    return store.welcomePack ~= nil or store.onyxiaGift ~= nil or HadCollection()
         or (type(TTS_DataStamp) == "table" and TTS_DataStamp.sig ~= nil)
 end
 
@@ -660,6 +731,15 @@ do
         self:UnregisterEvent("ADDON_LOADED")
         local store = Store()
         local gifts = {}   -- the pack keys given now, told in chat
+        if store.raidGift16 == nil then
+            store.raidGift16 = HadAddonBefore(store)
+            if store.raidGift16 then
+                for _, key in ipairs(RAID_GIFTS) do
+                    store.owned[key] = P:Count(key) + 1
+                    gifts[#gifts + 1] = { key = key, msg = "packs.raidGift" }
+                end
+            end
+        end
         if store.onyxiaGift == nil then
             store.onyxiaGift = HadAddonBefore(store)
             if store.onyxiaGift then
@@ -789,6 +869,107 @@ function P:RollDragonkin(card, guid)
     if math.random() >= self.DRAGONKIN_PACK_CHANCE then return end
     local from = (isCard and (TTS:CardName(card) or card.name)) or (type(seen) == "string" and seen) or DragonkinTypeName()
     self:Give(DRAGONKIN_PACK, from)
+end
+
+-- =========================================================================
+-- RAID KILLS: in a raid whose pack has kills = true (P.TYPES), every creature can drop that
+-- pack: the final boss always (once per RAID_FINAL_GAP, as the Wild King changes forms), any
+-- other boss at RAID_KILL_CHANCE.boss, anything else at RAID_KILL_CHANCE.mob. Its role comes
+-- from its card (raidFinal, raidBoss, or neither), or for creatures with no card of their own
+-- (names shared with other cards, Cards\Raids\*.lua) from RAID_NPCS_EXTRA. Adds that bosses
+-- keep summoning aren't listed, so they can't be farmed. No grey rule: the raids are level 60.
+-- BossTracker calls RollRaidKill once per credited kill, card or not.
+-- =========================================================================
+P.RAID_KILL_CHANCE = { final = 1, boss = 0.25, mob = 0.01 }
+P.RAID_FINAL_GAP = 600   -- seconds
+
+-- npc id -> { pack, role, name }: raid creatures without a card of their own (Wowhead
+-- Forever and Claude Desktop's roster, 2026-12-14)
+local RAID_NPCS_EXTRA = {
+    -- The Barrow Deeps
+    [266749] = { "barrow", "mob", "Ice Elemental" },
+    [260451] = { "barrow", "mob", "Forlorn Sentinel" },
+    [260455] = { "barrow", "mob", "Doomed Naturalist" },
+    [266590] = { "barrow", "mob", "Deepscar Yeti" },
+    [266598] = { "barrow", "mob", "Deepscar Brute" },
+    [267527] = { "barrow", "mob", "Blackmaw Totemic" },
+    [267532] = { "barrow", "mob", "Blackmaw Shaman" },
+    [267533] = { "barrow", "mob", "Blackmaw Warrior" },
+    [267535] = { "barrow", "mob", "Blackmaw Ursa" },
+    [271412] = { "barrow", "mob", "Legashi Slayer" },
+    [271418] = { "barrow", "mob", "Fel Imp" },
+    [260574] = { "barrow", "mob", "Deathvenom Spiderling" },
+    [266607] = { "barrow", "mob", "Deepfrost Spiderling" },
+    -- Hyjal Summit
+    [249823] = { "hyjal", "mob", "Treant" },
+    [256461] = { "hyjal", "mob", "Hydra" },
+    [256469] = { "hyjal", "mob", "Ancient of War" },
+    [256470] = { "hyjal", "mob", "Ancient Protector" },
+    [260779] = { "hyjal", "mob", "Ancient Protector" },
+    [256477] = { "hyjal", "mob", "Druid of the Talon" },
+    [270764] = { "hyjal", "mob", "Druid of the Talon" },
+    [256478] = { "hyjal", "mob", "Druid of the Claw" },
+    [264135] = { "hyjal", "mob", "Druid of the Claw" },
+    [270765] = { "hyjal", "mob", "Druid of the Claw" },
+    [256480] = { "hyjal", "mob", "Mountain Giant" },
+    [260786] = { "hyjal", "mob", "Stone Giant" },   -- (the card is the Barrow Deeps' one)
+    [256500] = { "hyjal", "mob", "Elder Shardtooth" },
+    [256502] = { "hyjal", "mob", "Frostsaber" },
+    [256503] = { "hyjal", "mob", "Elder Nightsaber" },
+    [262445] = { "hyjal", "mob", "Ancient Crocolisk" },
+    [263294] = { "hyjal", "mob", "Priestess of the Moon" },
+    [263298] = { "hyjal", "mob", "Dryad" },
+    [264134] = { "hyjal", "mob", "Dryad" },
+    [264133] = { "hyjal", "mob", "Huntress" },
+    [264137] = { "hyjal", "mob", "Archer" },
+    [264138] = { "hyjal", "mob", "Treant Sapling" },
+    [264192] = { "hyjal", "mob", "Ghoul" },
+    [264193] = { "hyjal", "mob", "Banshee" },
+    [276773] = { "hyjal", "mob", "Crypt Fiend" },
+    [276781] = { "hyjal", "mob", "Abomination" },
+    [276806] = { "hyjal", "mob", "Giant Infernal" },
+    [278025] = { "hyjal", "mob", "Jereman" },
+}
+
+local raidNpcs   -- npc id -> { pack, role, name, card }, built on first use
+local function RaidNpcs()
+    if raidNpcs then return raidNpcs end
+    raidNpcs = {}
+    local packOf = {}   -- raid zone (lowercase) -> pack key, for the kills = true raids
+    for _, t in ipairs(P.TYPES) do
+        if t.raid and t.kills then packOf[t.raid:lower()] = t.key end
+    end
+    for _, card in pairs(TTS.Cards or {}) do
+        local key = type(card) == "table" and card.zone and packOf[card.zone:lower()]
+        if key and card.isMob and not card.isToken then
+            local entry = { pack = key, role = card.raidFinal and "final" or (card.raidBoss and "boss") or "mob", card = card }
+            if card.npcId then raidNpcs[card.npcId] = entry end
+            for _, id in ipairs(card.npcIds or {}) do raidNpcs[id] = entry end
+        end
+    end
+    for id, e in pairs(RAID_NPCS_EXTRA) do
+        if not raidNpcs[id] then raidNpcs[id] = { pack = e[1], role = e[2], name = e[3] } end
+    end
+    return raidNpcs
+end
+
+local lastFinal = {}   -- pack key -> GetTime() of its last final-boss pack
+
+-- card: the card credited for the kill, if any; guid: the creature killed, when readable
+function P:RollRaidKill(card, guid)
+    local id = NpcIdOf(guid) or (card and card.npcId)
+    local entry = id and RaidNpcs()[id]
+    if not entry or self:IsDisabled(entry.pack) then return end
+    local chance = self.RAID_KILL_CHANCE[entry.role] or 0
+    if entry.role == "final" then
+        local now = GetTime()
+        if lastFinal[entry.pack] and now - lastFinal[entry.pack] < self.RAID_FINAL_GAP then return end
+        lastFinal[entry.pack] = now
+    end
+    if math.random() >= chance then return end
+    local named = entry.card or card
+    local from = (named and (TTS:CardName(named) or named.name)) or entry.name or ""
+    self:Give(entry.pack, from)
 end
 
 -- Bosses' levels as they show up (and Dragonkin, for RollDragonkin)

@@ -240,6 +240,12 @@ local BOSS_CARD_INSTANCES = {
     BOSS34 = "Blackmaw Hold",
     BOSS35 = "Shaper's Terrace",
     BOSS36 = "Onyxia's Lair",   -- (a raid)
+    BOSS42 = "The Barrow Deeps", -- (a raid: Sonya Darkhallow)
+    BOSS43 = "Hyjal Summit",    -- (a raid: the Wild King's four forms, then Valdrus himself)
+    BOSS44 = "Hyjal Summit",
+    BOSS45 = "Hyjal Summit",
+    BOSS46 = "Hyjal Summit",
+    BOSS47 = "Hyjal Summit",
 }
 
 -- Other names the client may report for the same instance (normalized form)
@@ -319,7 +325,8 @@ function TTS.BossTracker:InstanceHasLockedCards(instanceName, instanceId)
 
     for cardId, card in pairs(TTS.Cards or {}) do
         local cardInstance = card.zone or BOSS_CARD_INSTANCES[cardId]
-        if card.isBoss and cardInstance and InstanceKey(cardInstance) == key then
+        -- (packOnly cards come from booster packs, never from kills here)
+        if card.isBoss and not card.packOnly and cardInstance and InstanceKey(cardInstance) == key then
             if SanitizeKillCount(TTS_KilledBosses and TTS_KilledBosses[cardId]) < TTS:CardMaxCopies(card) then
                 return true
             end
@@ -363,7 +370,11 @@ function TTS.BossTracker:RecordMobKill(card, msgKey, guid)
     -- isn't grey to you (Packs.lua)
     if card.packDrop and TTS.Packs then TTS.Packs:AwardFromKill(card, guid) end
     -- Any Dragonkin kill can give an Onyxia's Lair pack (Packs.lua); not your own death
-    if msgKey ~= "boss.deathUnlock" and TTS.Packs then TTS.Packs:RollDragonkin(card, guid) end
+    if msgKey ~= "boss.deathUnlock" and TTS.Packs then
+        TTS.Packs:RollDragonkin(card, guid)
+        -- A raid creature can give its raid's pack (Packs.lua RAID KILLS)
+        TTS.Packs:RollRaidKill(card, guid)
+    end
     TTS_KilledBosses = TTS_KilledBosses or {}
 
     local currentKills = SanitizeKillCount(TTS_KilledBosses[card.id])
@@ -393,8 +404,9 @@ function TTS.BossTracker:RecordMobKill(card, msgKey, guid)
         end
     end
 
-    -- The foil's own roll, whether or not this kill dropped a copy
-    if currentKills > 0 then
+    -- The foil's own roll, whether or not this kill dropped a copy (never for packOnly cards:
+    -- their foils come only from their packs)
+    if currentKills > 0 and not card.packOnly then
         local foilKey = msgKey == "boss.deathUnlock" and "boss.foilDeath"
             or (killsBefore > 0 and "boss.foilUpgrade") or nil
         self:RollFoil(card, foilKey)
@@ -507,8 +519,12 @@ function TTS.BossTracker:RecordMobKillByGUIDOrName(guid, name, dedupeSeconds)
         end
     end
 
-    -- No card for it: a Dragonkin can still give an Onyxia's Lair pack (Packs.lua)
-    if guid and not IsSecret(guid) and TTS.Packs then TTS.Packs:RollDragonkin(nil, guid) end
+    -- No card for it: a Dragonkin can still give an Onyxia's Lair pack, and a raid creature
+    -- its raid's pack (Packs.lua)
+    if guid and not IsSecret(guid) and TTS.Packs then
+        TTS.Packs:RollDragonkin(nil, guid)
+        TTS.Packs:RollRaidKill(nil, guid)
+    end
 end
 
 -- =========================================================================

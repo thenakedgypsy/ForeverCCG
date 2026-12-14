@@ -30,7 +30,7 @@ TTS.CollectionGuide = G
 
 local MAX_COPIES = 4
 local PAD = 14
-local NAV_W, LIST_PANEL_W = 260, 470
+local NAV_W, LIST_PANEL_W = 260, 630   -- (wide enough for the breakdown's two lines, professions and all)
 local LOGO_H, HEADER_H = 38, 40       -- the Deckbuilder's header
 local PANEL_TOP = -61
 local ROW_H = 20
@@ -38,7 +38,7 @@ local VISIBLE_ROWS = 24               -- rows of the list on screen, group heade
 local LIST_TOP = 76                   -- where the list starts in its panel
 local PANEL_H = LIST_TOP + VISIBLE_ROWS * ROW_H + 8
 local BREAKDOWN_H = 30                -- the collection breakdown's two lines, over the footer
-local TABS = { "zones", "dungeons", "hearths" }
+local TABS = { "zones", "dungeons", "hearths", "profs" }
 local ALL = "_all"                    -- the place key of a tab's "All" row
 
 -- The Hearthstones tab's sets, in this order (guide.hearth.<key>): the town innkeepers'
@@ -78,7 +78,12 @@ local function PlacesOf(card, tab, into)
         into[#into + 1] = HearthSet(card)
         return into
     end
-    if not Collectible(card) then return into end
+    -- Profession cards (Cards\Professions.lua): by their profession, never by zone
+    if tab == "profs" then
+        if card.isProfession and card.profession then into[#into + 1] = card.profession end
+        return into
+    end
+    if card.isProfession or not Collectible(card) then return into end
     local wantDungeon = (tab == "dungeons")
     if IsDungeon(card.zone) == wantDungeon then into[#into + 1] = card.zone end
     for _, zone in ipairs(TTS.MOB_ZONES and TTS.MOB_ZONES[card.id] or {}) do
@@ -111,7 +116,9 @@ local function Places(tab)
         for _, zone in ipairs(Matches(card) and PlacesOf(card, tab, {}) or {}) do
             local p = byZone[zone]
             if not p then
-                local name = (tab == "hearths") and L("guide.hearth." .. zone) or Loc:Term("zone", zone)
+                local name = (tab == "hearths") and L("guide.hearth." .. zone)
+                    or (tab == "profs") and (TTS.Professions and TTS.Professions:Name(zone) or zone)
+                    or Loc:Term("zone", zone)
                 p = { zone = zone, name = name, cards = {}, remaining = 0, copiesLeft = 0, collected = 0 }
                 byZone[zone] = p
             end
@@ -129,6 +136,11 @@ local function Places(tab)
         local order = {}
         for i, key in ipairs(HEARTH_SETS) do order[key] = i end
         table.sort(list, function(a, b) return order[a.zone] < order[b.zone] end)
+    elseif tab == "profs" then
+        -- The professions in their own order (Cards\Professions.lua): primaries, then the rest
+        local order = {}
+        for i, def in ipairs(TTS.PROFESSIONS or {}) do order[def.key] = i end
+        table.sort(list, function(a, b) return (order[a.zone] or 99) < (order[b.zone] or 99) end)
     else
         table.sort(list, function(a, b) return a.name < b.name end)
     end
@@ -196,6 +208,10 @@ local SECTION_ORDER = { Creature = 1, Gear = 2, Settlement = 3, Spell = 4, Praye
 -- The heading a card goes under in the current sort
 local function GroupLabel(card)
     if cardSort == "ZONE" then
+        -- (profession cards have no zone: their profession instead)
+        if tab == "profs" then
+            return card.profession and TTS.Professions and TTS.Professions:Name(card.profession) or L("guide.other")
+        end
         if Visiting(card) then return L("guide.alsoHere") end
         if shownZone then return L(TYPE_LABEL[UI.GetTypeGroup(card)]) end
         return card.zone and Loc:Term("zone", card.zone) or L("guide.other")
@@ -631,16 +647,27 @@ local function Build()
     nav:SetSize(NAV_W, PANEL_H)
     nav:SetPoint("TOPLEFT", F, "TOPLEFT", PAD, PANEL_TOP)
 
+    -- The tabs share the row by the width of their names (four at an even width would cut
+    -- the longer names short), each with the same room to spare
     F.tabs = {}
-    local tabW = (NAV_W - 20 - (#TABS - 1) * 4) / #TABS
+    local rowW = NAV_W - 20 - (#TABS - 1) * 4
+    local textW, sumW = {}, 0
     for i, key in ipairs(TABS) do
-        local b = MakeToggle(nav, tabW, 24, "guide." .. key, function()
+        local b = MakeToggle(nav, rowW / #TABS, 24, "guide." .. key, function()
             tab = key
             listToTop = true
             Refresh(true)
         end)
-        b:SetPoint("TOPLEFT", nav, "TOPLEFT", 10 + (i - 1) * (tabW + 4), -10)
         F.tabs[key] = b
+        textW[i] = math.max(1, b.label.GetUnboundedStringWidth and b.label:GetUnboundedStringWidth() or b.label:GetStringWidth())
+        sumW = sumW + textW[i]
+    end
+    local x = 10
+    for i, key in ipairs(TABS) do
+        local w = (sumW + 4 * #TABS <= rowW) and (textW[i] + (rowW - sumW) / #TABS) or (rowW * textW[i] / sumW)
+        F.tabs[key]:SetWidth(w)
+        F.tabs[key]:SetPoint("TOPLEFT", nav, "TOPLEFT", x, -10)
+        x = x + w + 4
     end
     GoldLine(nav, -40)
 
@@ -789,13 +816,21 @@ Refresh = function(resetScroll)
     F.navChild:SetHeight(math.max(10, #places * (ROW_H + 1)))
 
     local cards = current and current.cards or {}
-    shownZone = current and current.zone ~= ALL and tab ~= "hearths" and current.zone or nil
+    shownZone = current and current.zone ~= ALL and tab ~= "hearths" and tab ~= "profs" and current.zone or nil
     local CompareBy = TTS.DeckBuilderFrame.CompareCardsBy
     -- Sorted by zone, a zone's own cards come first, in sections (Denizens, Gear,
     -- Settlements, Spells), and the creatures also found there after
     local visitorsLast = (cardSort == "ZONE")
     local GetTypeGroup = UI.GetTypeGroup
+    local profOrder = {}   -- the Professions tab, sorted by zone: by profession, then skill needed
+    for i, def in ipairs(TTS.PROFESSIONS or {}) do profOrder[def.key] = i end
     table.sort(cards, function(a, b)
+        if tab == "profs" and cardSort == "ZONE" then
+            local pa, pb = profOrder[a.profession] or 99, profOrder[b.profession] or 99
+            if pa ~= pb then return pa < pb end
+            if (a.skillReq or 0) ~= (b.skillReq or 0) then return (a.skillReq or 0) < (b.skillReq or 0) end
+            return a.id < b.id
+        end
         if visitorsLast then
             local va, vb = Visiting(a), Visiting(b)
             if va ~= vb then return vb end
@@ -817,7 +852,8 @@ Refresh = function(resetScroll)
         F.remaining:SetText(GREEN .. L("guide.complete") .. "|r")
     else
         local key = (current.zone == ALL) and "guide.remainingAll" or (tab == "dungeons") and "guide.remainingDungeon"
-            or (tab == "hearths") and "guide.remainingSet" or "guide.remainingZone"
+            or (tab == "hearths") and "guide.remainingSet" or (tab == "profs") and "guide.remainingProf"
+            or "guide.remainingZone"
         F.remaining:SetText(L(key, GOLD .. current.copiesLeft .. "|r", current.copiesLeft + current.collected))
         mastery[1] = L("guide.mastery", GOLD .. current.remaining .. "|r", #cards)
     end

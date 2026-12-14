@@ -153,9 +153,14 @@ function E:HasKeyword(perm, isRemote, keyword)
         if granted then return true end
     end
 
-    -- Keywords granted by spells until end of turn, or for good (Gear)
-    if perm.tempKw and perm.tempKw[keyword] then return true end
-    if perm.permKw and perm.permKw[keyword] then return true end
+    -- Keywords granted by spells until end of turn, or for good (Gear). A numbered one
+    -- (the buff op's kwN: Thorns 2) adds its number to the card's own
+    local temp = perm.tempKw and perm.tempKw[keyword]
+    local lasting = perm.permKw and perm.permKw[keyword]
+    if type(temp) == "number" or type(lasting) == "number" then
+        return (tonumber(card[keyword]) or 0) + (tonumber(temp) or 0) + (tonumber(lasting) or 0)
+    end
+    if temp or lasting then return true end
 
     return card[keyword] or false
 end
@@ -648,6 +653,12 @@ SPELL_OPS.buff = function(self, op, d, card, cr)
         local key = op.perm and "permKw" or "tempKw"
         perm[key] = perm[key] or {}
         for _, kw in ipairs(op.kw) do perm[key][kw] = true end
+    end
+    if op.kwN then
+        -- Numbered keywords: kwN = { fireShield = 2 } (Thorns 2), adding up with repeat casts
+        local key = op.perm and "permKw" or "tempKw"
+        perm[key] = perm[key] or {}
+        for kw, n in pairs(op.kwN) do perm[key][kw] = (tonumber(perm[key][kw]) or 0) + n end
     end
     self:Log(L(card.subType == "Gear" and "log.equipped" or "log.affected", TTS:CardName(card), CreatureName(d.perm)), "ACTION")
 end
@@ -2924,7 +2935,7 @@ function E:PlanCombatDamage(bs)
         for _, f in ipairs(blockers) do Hit(f.blk, f.atk, Power(f.blk)) end
     end
 
-    -- Fire Shield N (card.fireShield): whatever blocks it, or is blocked by it, takes N more
+    -- Thorns N (card.fireShield; shown as Thorns, once Fire Shield): whatever blocks it, or is blocked by it, takes N more
     -- damage, whether or not it has struck (never Fatal; a Shielded one not yet hit negates it)
     for _, f in ipairs(fights) do
         for _, pair in ipairs({ { f.atk, f.blk }, { f.blk, f.atk } }) do

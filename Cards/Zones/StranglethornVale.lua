@@ -38,7 +38,7 @@ TTS:AddCards({
         power = 2, toughness = 2, fireShield = 1, isMob = true, isBoss = true, displayId = 7197,
         zone = "Stranglethorn Vale", creatureType = "Humanoid", faction = "Venture Co.", npcId = 1096,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Fire Shield 1."
+        text = "Thorns 1."
     },
     ["STV05"] = {
         id = "STV05", name = "Stranglethorn Tigress", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",

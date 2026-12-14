@@ -32,9 +32,10 @@ TTS.Professions = Prof
 local COPY_CHANCE = { 8, 3, 1.5, 0.75 }
 -- Multiplier by how the action looks to the player's skill (grey only rolls at MAX_SKILL)
 local COLOR_MULT = { orange = 1.5, yellow = 1, green = 0.5 }
-local GREY_MULT = 0.25
+local GREY_MULT = 0.25            -- (only ever at MAX_SKILL, where MAXED_MULT lifts it to the rest's rate)
 local FISHING_MULT = 0.4       -- fishing has no colours: every catch rolls at this
 local MAX_SKILL = 300
+local MAXED_MULT = 3           -- at MAX_SKILL every action rolls at least this (grey, fishing and all)
 local MAX_COPIES = 4
 local STARTER_PRIMARIES = 2    -- how many primary professions ever give a starter card
 local CREDIT_STEP = 75         -- install credit: one copy per this much skill above the card's
@@ -172,6 +173,8 @@ function Prof:Roll(key, mult)
     Build()
     local skill = self:Skill(key)
     if not skill or not mult or mult <= 0 then return nil end
+    -- A maxed profession has nothing left to level on, so its cards come far more often
+    if skill >= MAX_SKILL then mult = math.max(mult, 1) * MAXED_MULT end
     local cards = cardsOf[key] or {}
     for i = #cards, 1, -1 do   -- highest tier first
         local card = cards[i]

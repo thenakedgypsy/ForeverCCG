@@ -95,8 +95,8 @@ end
 local maxScore
 local function MaxScore()
     if not maxScore and TTS.GetCollectionScore then
-        local _, _, _, total, _, _, hTotal, _, _, gTotal, _, fTotal, _, _, lTotal = TTS:GetCollectionScore()
-        local all = hTotal + gTotal + total + lTotal
+        local _, _, _, total, _, _, hTotal, _, _, gTotal, _, fTotal, _, _, lTotal, _, _, pTotal = TTS:GetCollectionScore()
+        local all = hTotal + gTotal + (pTotal or 0) + total + lTotal
         maxScore = all * (all + fTotal + 1)
     end
     return maxScore or 0

@@ -896,6 +896,8 @@ local function ScoreOpOn(self, op, d, card, profile)
             -- A keyword it already has adds nothing
             if not self:HasKeyword(perm, d.isRemote, k) then gain = gain + (KEYWORD_VALUE[k] or 0.5) end
         end
+        -- Numbered keywords (Thorns 2) add up, so each point counts
+        for k, n in pairs(op.kwN or {}) do gain = gain + (KEYWORD_VALUE[k] or 0.5) * n end
         if op.perm then
             if enemy then return -gain end
             -- Lasting (Gear): on the creature worth most, as it stays as long as that one does

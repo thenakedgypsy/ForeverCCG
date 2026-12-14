@@ -124,7 +124,7 @@ TTS.SoloDungeonZone = {
     -- WoW Forever dungeons
     HOT = "DUN", ROL = "TIR", EXC = "WET", DAL = "ALT", TDC = "STV", KRD = "RIV", ALZ = "DUS", BMH = "AZS", SHT = "UNG",
     -- Raids
-    ONY = "DUS",
+    ONY = "DUS", BRW = "WIN", HYS = "HYJ",
 }
 
 local neighbours = {}
@@ -217,6 +217,63 @@ ENC.ONY = {
         "PRI10", "MAG01", "MAG01", "MAG03", "WLK01", "WLK01",
         "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01", "R01",
         "B01", "B01", "B01", "B01", "B01", "B01",
+    },
+}
+
+-- The Barrow Deeps, opened from Winterspring (its instance entrance). Five of its bosses one
+-- after another (NEXT_BOSS): Chillhowl is in the deck, and the rest enter as each falls,
+-- Sonya Darkhallow last; Chillhowl's Blizzard rules the whole fight (BARROW_BLIZZARD). As
+-- with Onyxia, winning never gives a raid card or a pack: those only come from the real
+-- raid. The reward is Thera Duskwhisper of the Watchers (BRW36).
+ENC.BRW = {
+    id = "BRW", kind = "raid", order = 2,
+    name = "The Barrow Deeps", zone = "The Barrow Deeps", opponent = "Chillhowl",
+    life = 40, ai = "expert", rules = { "NEXT_BOSS", "BARROW_BLIZZARD" },
+    bosses = { "BRW01", "BRW02", "BRW06", "BRW07", "BOSS42" },
+    reward = "BRW36",
+    requires = { cleared = { "WIN" } },
+    background = { map = "Winterspring", tint = { 0.5, 0.55, 0.65 } },
+    deck = {
+        "BRW01",                              -- Chillhowl
+        "BRW11", "BRW11",                     -- Hoarfrost Revenant
+        "BRW12", "BRW12",                     -- Frost Elemental
+        "BRW14", "BRW14", "BRW14", "BRW14",   -- Rime Elemental
+        "BRW22", "BRW22", "BRW22",            -- Deathvenom Spider
+        "BRW23", "BRW23", "BRW23", "BRW23",   -- Deathvenom Crawler
+        "BRW24", "BRW24",                     -- Deepfrost Weaver
+        "BRW27", "BRW27", "BRW27",            -- Deepscar Seer
+        "BRW35", "BRW35", "BRW35",            -- Enslaved Felhunter
+        "U01", "U01", "U01", "U01", "U01", "U01", "U01", "U01",
+        "B01", "B01", "B01", "B01", "B01", "B01", "B01", "B01",
+    },
+}
+
+-- Hyjal Summit, opened from Mount Hyjal. Bandalar guards the way in (in the deck), Kathris
+-- the Haunted next, then the Wild King in his four forms, each taking the field as the last
+-- falls (NEXT_BOSS); once he's in, his Dreamfall wears on everything you have
+-- (HYJAL_DREAMFALL). Valdrus Blackthorne himself (BOSS47) never fights here: he's the reward
+-- for owning all four forms. The reward is the Ancient of War (HYS36).
+ENC.HYS = {
+    id = "HYS", kind = "raid", order = 3,
+    name = "Hyjal Summit", zone = "Hyjal Summit", opponent = "Bandalar, Summit Guardian",
+    life = 50, ai = "expert", rules = { "NEXT_BOSS", "HYJAL_DREAMFALL" },
+    bosses = { "HYS01", "HYS05", "BOSS43", "BOSS44", "BOSS45", "BOSS46" },
+    reward = "HYS36",
+    requires = { cleared = { "HYJ" } },
+    background = { map = "Hyjal", tint = { 0.5, 0.6, 0.5 } },
+    deck = {
+        "HYS01",                              -- Bandalar, Summit Guardian
+        "HYS25", "HYS25", "HYS25", "HYS25",   -- Blackthorne Huntress
+        "HYS26", "HYS26", "HYS26",            -- Blackthorne Ranger
+        "HYS27", "HYS27", "HYS27",            -- Elder Frostsaber
+        "HYS35", "HYS35",                     -- Rotting Keeper
+        "HYS34", "HYS34", "HYS34", "HYS34",   -- Foglurker
+        "HYS28", "HYS28",                     -- Howling Matriarch
+        "HYS31", "HYS31",                     -- Mistborn Ravager
+        "HYS32", "HYS32",                     -- Seeping Wretch
+        "HYS33",                              -- Sunless Atrocity
+        "G01", "G01", "G01", "G01", "G01", "G01", "G01", "G01",
+        "B01", "B01", "B01", "B01", "B01", "B01", "B01", "B01",
     },
 }
 
@@ -770,6 +827,7 @@ function TTS:GetCollectionScore()
     local gTotal, gCollected, gMastered = 0, 0, 0
     local fTotal, fCollected = 0, 0
     local lTotal, lCollected, lMastered = 0, 0, 0
+    local pTotal, pCollected, pMastered = 0, 0, 0
     for _, card in pairs(TTS.Cards or {}) do
         if card.isBeta or card.isPrize then
             -- Beta players and prize winners only: not everyone can get them, so they never
@@ -799,17 +857,22 @@ function TTS:GetCollectionScore()
             local copies = self:GetOwnedCopies(card) or 0
             if copies >= 1 then hCollected = hCollected + 1 end
             if copies >= MAX_REWARD_COPIES then hMastered = hMastered + 1 end
-        elseif card.isProfession or (card.subType == "Gear" and card.isGift) then   -- (a profession's Prayers too)
+        elseif card.isProfession then   -- (a profession's Prayers too)
+            pTotal = pTotal + 1
+            local copies = self:GetOwnedCopies(card) or 0
+            if copies >= 1 then pCollected = pCollected + 1 end
+            if copies >= MAX_REWARD_COPIES then pMastered = pMastered + 1 end
+        elseif card.subType == "Gear" and (card.isGift or card.raidGear) then   -- (raid Gear too: RaidGear.lua)
             gTotal = gTotal + 1
             local copies = self:GetOwnedCopies(card) or 0
             if copies >= 1 then gCollected = gCollected + 1 end
             if copies >= MAX_REWARD_COPIES then gMastered = gMastered + 1 end
         end
     end
-    local score = (hCollected + gCollected + collected + lCollected)
-        * (hMastered + gMastered + mastered + lMastered + fCollected + 1)
+    local score = (hCollected + gCollected + pCollected + collected + lCollected)
+        * (hMastered + gMastered + pMastered + mastered + lMastered + fCollected + 1)
     return score, collected, mastered, total, hCollected, hMastered, hTotal, gCollected, gMastered, gTotal,
-        fCollected, fTotal, lCollected, lMastered, lTotal
+        fCollected, fTotal, lCollected, lMastered, lTotal, pCollected, pMastered, pTotal
 end
 
 -- A wait as "2d 5h", "5h 12m" or "12m" (the minimap button's tooltip, the main window)
@@ -847,12 +910,12 @@ end
 -- (Hearthstones + Gear + creatures + Settlements collected) x (... mastered + foils + 1)
 function TTS:CollectionBreakdown()
     local score, collected, mastered, total, hCollected, hMastered, hTotal, gCollected, gMastered, gTotal,
-        fCollected, fTotal, lCollected, lMastered, lTotal = self:GetCollectionScore()
-    return L("db.collectionSettlements",
-        self:ColoredCount(hCollected, hTotal), self:ColoredCount(gCollected, gTotal), self:ColoredCount(collected, total),
-        self:ColoredCount(lCollected, lTotal),
-        self:ColoredCount(hMastered, hTotal), self:ColoredCount(gMastered, gTotal), self:ColoredCount(mastered, total),
-        self:ColoredCount(lMastered, lTotal),
+        fCollected, fTotal, lCollected, lMastered, lTotal, pCollected, pMastered, pTotal = self:GetCollectionScore()
+    return L("db.collectionProfessions",
+        self:ColoredCount(hCollected, hTotal), self:ColoredCount(gCollected, gTotal), self:ColoredCount(pCollected, pTotal),
+        self:ColoredCount(collected, total), self:ColoredCount(lCollected, lTotal),
+        self:ColoredCount(hMastered, hTotal), self:ColoredCount(gMastered, gTotal), self:ColoredCount(pMastered, pTotal),
+        self:ColoredCount(mastered, total), self:ColoredCount(lMastered, lTotal),
         self:ColoredCount(fCollected, fTotal), self:ColoredScore(score))
 end
 
@@ -873,8 +936,8 @@ local maxScore
 function TTS:ColoredScore(n)
     if not n then return "|cFF888888?|r" end
     if not maxScore then
-        local _, _, _, total, _, _, hTotal, _, _, gTotal, _, fTotal, _, _, lTotal = self:GetCollectionScore()
-        local all = hTotal + gTotal + total + lTotal
+        local _, _, _, total, _, _, hTotal, _, _, gTotal, _, fTotal, _, _, lTotal, _, _, pTotal = self:GetCollectionScore()
+        local all = hTotal + gTotal + (pTotal or 0) + total + lTotal
         maxScore = all * (all + fTotal + 1)
     end
     return self:TierColored(maxScore > 0 and math.sqrt(n / maxScore) or 0, self:FormatScore(n))
@@ -1206,6 +1269,51 @@ TTS.EncounterRules.ONYXIA_LANDING = {
         if isRemote and perm.id == ONYXIA and self.bossIndex == 3 then
             self:WinMatch(L("solo.cleared", TTS:EncounterName(enc)))
         end
+    end,
+}
+
+-- =========================================================================
+-- THE BARROW DEEPS (the BRW raid): Chillhowl's Blizzard, every 3rd turn of the opponent's,
+-- with a warning the turn before; it lasts the whole fight, Chillhowl or not.
+-- =========================================================================
+local BLIZZARD_EVERY, BLIZZARD_DAMAGE = 3, 2
+
+TTS.EncounterRules.BARROW_BLIZZARD = {
+    name = "Blizzard",
+    text = "The barrow is bitter cold: every 3rd turn of the opponent's, a Blizzard deals 2 damage to each denizen you control.",
+    onAITurnStart = function(self, enc)
+        local step = (self.remoteTurns or 0) % BLIZZARD_EVERY
+        if step == BLIZZARD_EVERY - 1 then
+            self:Log("|cFFFF8040" .. L("barrow.blizzardSoon") .. "|r", "SYSTEM")
+        elseif step == 0 then
+            self:Log("|cFFFF4444" .. L("barrow.blizzard", BLIZZARD_DAMAGE) .. "|r", "SYSTEM")
+            for _, perm in ipairs(self.localState.field) do
+                if IsDenizen(perm) then self:DamageCreature(perm, BLIZZARD_DAMAGE, "BRW01") end
+            end
+            self:CheckStateBasedActions()
+        end
+    end,
+}
+
+-- =========================================================================
+-- HYJAL SUMMIT (the HYS raid): once the Wild King takes the field (the 3rd boss of
+-- NEXT_BOSS, self.bossIndex), his Dreamfall deals 1 damage to you and each denizen you
+-- control at the start of each of his turns.
+-- =========================================================================
+local WILD_KING_FROM, DREAMFALL_DAMAGE = 3, 1
+
+TTS.EncounterRules.HYJAL_DREAMFALL = {
+    name = "Dreamfall",
+    text = "Once the Wild King joins the fight, at the start of each of the opponent's turns his Dreamfall deals 1 damage to you and each denizen you control.",
+    onAITurnStart = function(self, enc)
+        if (self.bossIndex or 1) < WILD_KING_FROM then return end
+        local king = enc.bosses[self.bossIndex]
+        self:Log("|cFFFF4444" .. L("hyjal.dreamfall", DREAMFALL_DAMAGE) .. "|r", "SYSTEM")
+        for _, perm in ipairs(self.localState.field) do
+            if IsDenizen(perm) then self:DamageCreature(perm, DREAMFALL_DAMAGE, king) end
+        end
+        self:CheckStateBasedActions()
+        if self.inMatch then self:DamagePlayer(false, DREAMFALL_DAMAGE, king) end
     end,
 }
 
