@@ -2716,15 +2716,15 @@ S["wn16.2.text"] = "|cFFFFD20070 new cards|r, every boss and many of the creatur
 S["wn16.3.title"] = "Sonya Darkhallow"
 S["wn16.3.text"] = "The Barrow Deeps' final boss is its |cFFFFD200chase card|r, like Onyxia: rare in its packs, but likelier with every pack that misses.\n\nCharge, Ambush and Stealth, and she deals 2 damage to each enemy denizen as she arrives."
 S["wn16.4.title"] = "The Wild King"
-S["wn16.4.text"] = "Hyjal Summit's chase is the Wild King, in |cFFFFD200four forms|r: Dread Raven, Spider, Thunder Lizard and Wild Form. One of each, and only one on the battlefield at a time.\n\nCollect all four and |cFFFFD200Valdrus Blackthorne|r himself joins them, always foil. The pack window shows how close you are."
+S["wn16.4.text"] = "Hyjal Summit's chase is the Wild King, in |cFFFFD200four forms|r: Dread Raven, Spider, Thunder Lizard and Wild Form. One of each, and only one on the battlefield at a time.\n\nCollect all four and |cFFFFD200Valdrus Blackthorne|r himself joins them: every colour in one, 11/11 for 6 mana, always foil. The pack window shows how close you are."
 S["wn16.5.title"] = "Raids in the Campaign"
 S["wn16.5.text"] = "Both raids are in the Campaign: several bosses one after another, then the last.\n\n|cFFFFD200The Barrow Deeps|r opens once you've won Winterspring. Watch out for the Blizzard every third turn. It rewards |cFFFFD200Thera Duskwhisper|r.\n\n|cFFFFD200Hyjal Summit|r opens with Mount Hyjal. Once the Wild King shows up, his Dreamfall wears on everything you have. It rewards the |cFFFFD200Ancient of War|r."
 S["wn16.6.title"] = "Thorns"
 S["wn16.6.text"] = "|cFFFFD200Fire Shield|r is now called |cFFFFD200Thorns|r, and it works as before: whatever fights it takes extra damage.\n\nThe Druid's |cFFFFD200Thorns|r spell lives up to its name: for {G}, a denizen you control gets +0/+1 and Thorns 2 for good."
 S["wn16.7.title"] = "Professions"
-S["wn16.7.text"] = "A maxed profession pays off: at |cFFFFFFFF300 skill|r, its cards come about |cFFFFD200three times|r as often as from a yellow node, whatever you gather, craft or catch.\n\nThe |cFFFFD200Collection Guide|r has a Professions tab, and your collection score counts profession cards on their own."
+S["wn16.7.text"] = "A maxed profession pays off: at |cFFFFFFFF300 skill|r, its cards come about |cFFFFD200three times|r as often as from a yellow node, whatever you gather, craft or catch. |cFFFFFFFFGrey|r nodes and recipes too, so farming the easy stuff counts.\n\nThe |cFFFFD200Collection Guide|r has a Professions tab, and your collection score counts profession cards on their own."
 S["wn16.8.title"] = "And more"
-S["wn16.8.text"] = "- |cFFFFD20020 raid Gear Cards|r from the raids' own loot, Onyxia's included: Deathbringer, Hexcalibur, Dreampiercer and more. One raid pack in four has one\n- |cFFFFD200Quicksave|r has moved to the main window, under Options\n- the |cFFFFD200Collection Guide|r is a little wider, so the score fits\n\nFull list in the changelog. Good hunting!"
+S["wn16.8.text"] = "- |cFFFFD20020 raid Gear Cards|r from the raids' own loot, Onyxia's included: Deathbringer, Hexcalibur, Dreampiercer and more. One raid pack in four has one\n- the |cFFFFD200rainbow Onyxia|r is cheaper: 6 mana, {1} and one of each\n- |cFFFFD200Quicksave|r has moved to the main window, under Options\n- the |cFFFFD200Collection Guide|r is a little wider, so the score fits\n\nFull list in the changelog. Good hunting!"
 
 -- WHO A SPELL REACHES (tooltips: "Affects ...", "Choose ...")
 S["tt.area.enemy_creatures"] = "every enemy denizen"

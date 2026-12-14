@@ -9,7 +9,7 @@
 *   booster packs: each Dungeons pack you get now rolls 5% for each raid's pack (Onyxia's Lair, the Barrow Deeps and Hyjal Summit), and still brings at most one raid pack
 *   keywords: Fire Shield is now Thorns. It works as before
 *   cards: Thorns (Druid) now permanently gives +0/+1 and Thorns 2 (was +1/+1 and Execute)
-*   professions: profession cards drop far more often once your skill is 300 - about three times a yellow node's chance, whatever you gather, craft or catch
+*   professions: profession cards drop far more often once your skill is 300 - about three times a yellow node's chance, whatever you gather, craft or catch, grey nodes and recipes included
 *   collection guide: a Professions tab, listing each profession's cards by the skill they need. Profession cards no longer show under the zones. The window is a little wider
 *   collection score: profession cards are now counted on their own, collected and mastered, instead of with Gear Cards. Your score doesn't change
 *   quicksave: the button has moved from the Deckbuilder to the main window, under Options

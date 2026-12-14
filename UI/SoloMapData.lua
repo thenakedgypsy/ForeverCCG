@@ -56,7 +56,7 @@ TTS.SoloMapPositions = {
     SHT = { "KAL", 0.4976, 0.7711 },  -- Shaper's Terrace, northern Un'Goro Crater
     ONY = { "KAL", 0.5657, 0.7155 },  -- Onyxia's Lair (a raid), Wyrmbog in southern Dustwallow Marsh: the client's Map table (corpse spot)
     -- WoW Forever raids (approximate, by hand from the Wowhead guides' waypoints)
-    BRW = { "KAL", 0.5640, 0.2860 },  -- The Barrow Deeps, Winterspring entrance (/way 49.8 47.1)
+    BRW = { "KAL", 0.5580, 0.2860 },  -- The Barrow Deeps, Winterspring entrance (/way 49.8 47.1)
     HYS = { "KAL", 0.5580, 0.3120 },  -- Hyjal Summit, by Nordrassil at Mount Hyjal's summit (/way 89.0 32.0)
     HIL = { "EK", 0.4697, 0.3466 },
     HIN = { "EK", 0.5540, 0.3104 },
