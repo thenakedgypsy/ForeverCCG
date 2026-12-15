@@ -12,9 +12,10 @@
 -- displayIds from Wowhead's model viewer (supplied by hand, 2026-11-17; Cinder and Snowtalon
 -- matched forever.warcraftdb.com, King Op is from the client's creature cache). Most ravasaurs
 -- and the Stone Guardian have several ids (e.g. Ravasaur Hunter 262688, Ravasaur Trapper
--- 262685-262697, Stone Guardian 261777/272317), which match by name. Venomhide Ravasaur, Ravasaur Matriarch, Stone Guardian and Ravasaur Hunter
+-- 262685-262697, Stone Guardian 261777/272317), which match by name. Ravasaur Matriarch, Stone Guardian and Ravasaur Hunter
 -- share their names with outdoor Un'Goro creatures, so they list their ids (npcIds) and set strictIds
--- (BossTracker: by name only inside an instance). The final boss keeps its
+-- (BossTracker: by name only inside an instance). SHT05 Venomhide Ravasaur turned out to be
+-- Un'Goro's (Wowhead zone 490), so it lives in Cards\Zones\UngoroCrater.lua, id kept for saves. The final boss keeps its
 -- dedicated BOSSxx card (Cards\Bosses.lua).
 -- =========================================================================
 TTS:AddCards({
@@ -47,13 +48,6 @@ TTS:AddCards({
         zone = "Shaper's Terrace", creatureType = "Beast", npcId = 262115,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Ambush."
-    },
-    ["SHT05"] = {
-        id = "SHT05", name = "Venomhide Ravasaur", cost = "{2}{B}", cmc = 3, color = "B", type = "Creature",
-        power = 3, toughness = 3, deathtouch = true, isMob = true, isBoss = true, displayId = 143340,
-        zone = "Shaper's Terrace", creatureType = "Beast", npcId = 269206, strictIds = true,
-        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Execute."
     },
     ["SHT06"] = {
         id = "SHT06", name = "Tor'Rel", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",

@@ -498,8 +498,8 @@ function TTS.BossTracker:RecordMobKillByGUIDOrName(guid, name, dedupeSeconds)
         local exactOnly = (guid and not IsSecret(guid)) or not SafeCall(IsInInstance) or NOT_SCRAMBLED[norm]
         while norm ~= "" do
             local card = mobCardsByName[norm]
-            -- strictIds: the card shares its name with an outdoor creature (a dungeon's Venomhide
-            -- Ravasaur vs Un'Goro's), so a name only counts inside an instance and never with a
+            -- strictIds: the card shares its name with an outdoor creature (a dungeon's Ravasaur
+            -- Hunter vs Un'Goro's), so a name only counts inside an instance and never with a
             -- readable GUID (its npcId would have matched above if it were one of the card's)
             if card and card.strictIds and ((guid and not IsSecret(guid)) or not SafeCall(IsInInstance)) then
                 card = nil

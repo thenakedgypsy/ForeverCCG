@@ -83,6 +83,15 @@ TTS:AddCards({
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Cleave."
     },
+    -- Venomhide Ravasaur: first listed under Shaper's Terrace, but Wowhead (Forever) puts 269206
+    -- in Un'Goro (zone 490), beside the classic 6508. Keeps its SHT05 id so owned copies stay
+    ["SHT05"] = {
+        id = "SHT05", name = "Venomhide Ravasaur", cost = "{2}{B}", cmc = 3, color = "B", type = "Creature",
+        power = 3, toughness = 3, deathtouch = true, isMob = true, isBoss = true, displayId = 143340,
+        zone = "Un'Goro Crater", creatureType = "Beast", npcId = 269206, npcIds = { 6508 },
+        modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
+        text = "Execute."
+    },
     -- Solo reward
     ["UNG11"] = {
         id = "UNG11", name = "Torwa Pathfinder", cost = "{4}{G}", cmc = 5, color = "G", type = "Creature",

@@ -1,3 +1,6 @@
+## 1.6.1
+*   cards: Venomhide Ravasaur now drops in Un'Goro Crater, where it lives, instead of Shaper's Terrace, at a zone creature's rates (your first kill always gives a copy). It's listed under Un'Goro Crater in the Collection Guide and the Deckbuilder. Copies and foils you already have are kept
+
 ## 1.6.0
 *   new: two raids from WoW Forever, The Barrow Deeps and Hyjal Summit, each with its own booster pack. A pack's last two cards come from its raid's own cards, which you can't get any other way: 35 for each raid, every boss and many of the creatures. Bosses turn up a quarter as often as the rest
 *   new: every creature in the two raids can drop its raid's pack, card or not. Final bosses always drop one, other bosses have a 25% chance, and the rest 1%
