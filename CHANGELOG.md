@@ -1,3 +1,7 @@
+## 1.6.2
+*   leaderboard: players' other characters no longer fill it up. Characters are now matched to their player as soon as you hear from them, and characters with exactly the same high score share one place
+*   leaderboard: characters who can't be matched to a player, because they haven't been on since the leaderboard arrived in 1.5.3, are forgotten after 3 days instead of 60. They come back when they're next online. Old entries clear over the next few days, faster as more players update
+
 ## 1.6.1
 *   cards: Venomhide Ravasaur now drops in Un'Goro Crater, where it lives, instead of Shaper's Terrace, at a zone creature's rates (your first kill always gives a copy). It's listed under Un'Goro Crater in the Collection Guide and the Deckbuilder. Copies and foils you already have are kept
 

@@ -478,6 +478,10 @@ do
     local shareBtn = CreateButton(DB, 96, "deckview.share", "deckview.share", "deckview.share.desc")
     shareBtn:SetPoint("RIGHT", importBtn, "LEFT", -4, 0)
     shareBtn:SetScript("OnClick", function() TTS:ShareDeck(TTS_ActiveDeckIndex) end)
+    -- Smart Build is off until 1.7: turn these three lines back on, and its line in the toc
+    -- local smartBtn = CreateButton(DB, 96, "smart.button", "smart.button", "smart.button.desc")   -- UI\SmartDeck.lua
+    -- smartBtn:SetPoint("RIGHT", shareBtn, "LEFT", -4, 0)
+    -- smartBtn:SetScript("OnClick", function() TTS:SmartBuild(TTS_ActiveDeckIndex) end)
 end
 
 -- =========================================================================

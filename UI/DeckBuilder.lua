@@ -2391,6 +2391,7 @@ end
 
 -- For the deck viewer (UI\DeckViewer.lua), which saves decks by the same rules
 D.GetTypeGroup, D.CheckAdd, D.BreaksLastPlayableDeck = GetTypeGroup, CheckAdd, BreaksLastPlayableDeck
+D.IsCardUnlocked = IsCardUnlocked   -- (and Smart Build, UI\SmartDeck.lua)
 
 function D:AddCardToDeck(cardId)
     local card = TTS.Cards and TTS.Cards[cardId]

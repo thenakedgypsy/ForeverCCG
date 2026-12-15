@@ -27,8 +27,10 @@ local Loc = TTS.Locale
 -- random, not worked out from the BattleTag or anything else, so it tells nobody who the
 -- account is, only that the characters carrying it are one collection. The board shows one
 -- row per tag under the character heard from most lately, so alts don't take several
--- places; the alts themselves are never listed or passed on. Entries with no tag yet
--- (heard only in pings) stand alone until a swap brings it.
+-- places; the alts themselves are never listed or passed on. Tags come in swaps and, from
+-- builds after 1.6.1, in pings and pongs. Entries with no tag (an older build, or an alt not
+-- played since its owner updated) are forgotten after UNTAGGED_TTL instead, and one with
+-- exactly the same big score as another entry is taken for the same account (List).
 -- Scores are what each client says they are: a modified client can lie, about itself or
 -- (until that player is heard again) about others. Scores too big to be real are dropped.
 -- =========================================================================
@@ -37,6 +39,10 @@ TTS.Leaderboard = LB
 
 local KEEP_MAX = 200
 LB.TTL = 60 * 24 * 60 * 60
+LB.UNTAGGED_TTL = 3 * 24 * 60 * 60
+-- Untagged entries sharing a score at least this big are one account: alts share their
+-- collection, and two players rarely land on the same big score (small ones they do)
+local SAME_SCORE_MIN = 10000
 -- Scores above this many times the biggest one our build allows are dropped (a newer
 -- build with more cards can go a little past ours)
 local SCORE_SLACK = 2
@@ -57,6 +63,11 @@ end
 
 local function ValidId(id)
     return type(id) == "string" and id:match(ID_PATTERN) and id or nil
+end
+
+-- How long an entry is kept after it was last true
+local function TTLFor(id)
+    return id and LB.TTL or LB.UNTAGGED_TTL
 end
 
 -- This account's tag, made the first time it's needed
@@ -112,9 +123,9 @@ end
 
 -- Drops the long unheard, then the lowest past KEEP_MAX
 local function Prune()
-    local db, cutoff, keys = DB(), time() - LB.TTL, {}
+    local db, now, keys = DB(), time(), {}
     for key, e in pairs(db) do
-        if type(e) ~= "table" or not e.name or not tonumber(e.score) or (e.at or 0) < cutoff then
+        if type(e) ~= "table" or not e.name or not tonumber(e.score) or (e.at or 0) < now - TTLFor(e.id) then
             db[key] = nil
         else
             keys[#keys + 1] = key
@@ -137,9 +148,9 @@ local function Store(name, score, at, from, id)
     if TTS.IsDummyName and TTS:IsDummyName(name) then return false end
     local now = time()
     at = math.min(at, now)
-    if at < now - LB.TTL then return false end
     local db, key = DB(), name:lower()
     local e = db[key]
+    if at < now - TTLFor(id or (type(e) == "table" and e.id)) then return false end
     if type(e) == "table" and (e.at or 0) >= at then
         -- Older news, but it brings the tag we were missing
         if id and not e.id then
@@ -171,12 +182,12 @@ local function QueueRefresh()
     end)
 end
 
--- A player told us their score themselves (Network.lua)
-function LB:Heard(name, score)
+-- A player told us their score themselves (Network.lua). id: their account tag, if sent
+function LB:Heard(name, score, id)
     if not score then return end
     local db = DB()
     local isNew = name and db[Normalize(name):lower()] == nil
-    if Store(name, score, time(), nil) then
+    if Store(name, score, time(), nil, id) then
         if isNew then Prune() end
         QueueRefresh()
     end
@@ -205,6 +216,7 @@ end
 
 -- Every character known, us included: { name, score, at, got, from, id, me }, highest first
 function LB:Entries()
+    Prune()
     local list = {}
     for _, e in pairs(DB()) do
         if type(e) == "table" and e.name and tonumber(e.score) then
@@ -218,16 +230,25 @@ end
 
 -- The board: one row per account, highest first. A row is the account's character heard
 -- from most lately (ours: the one we're on), with its score. The others aren't shown.
+-- An untagged entry with the same big score as a tagged one is left out as its alt, and
+-- untagged ones sharing a big score make one row (SAME_SCORE_MIN).
 function LB:List()
-    local groups, list = {}, {}
-    for _, e in ipairs(self:Entries()) do
-        local g = e.id and groups[e.id]
-        if not g then
-            g = { e }
-            if e.id then groups[e.id] = g end
-            list[#list + 1] = g
-        else
-            g[#g + 1] = e
+    local groups, list, taggedScore, entries = {}, {}, {}, self:Entries()
+    for _, e in ipairs(entries) do
+        if e.id then taggedScore[e.score] = true end
+    end
+    for _, e in ipairs(entries) do
+        local big = e.score >= SAME_SCORE_MIN
+        if e.id or not (big and taggedScore[e.score]) then
+            local key = e.id or (big and e.score) or nil   -- (tags are strings, scores numbers)
+            local g = key and groups[key]
+            if not g then
+                g = { e }
+                if key then groups[key] = g end
+                list[#list + 1] = g
+            else
+                g[#g + 1] = e
+            end
         end
     end
     local rows = {}

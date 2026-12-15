@@ -712,7 +712,7 @@ end
 -- everyone you play or see in the waiting room is saved as a contact, and while
 -- the waiting room is open each one gets an addon-whisper CONTACT_PING (invisible
 -- to both players). A contact who is queued shows up in your waiting room.
---   CONTACT_PING:<queued 0/1>:<score>:<rating>:<wins>:<losses>   answered with a CONTACT_PONG of the same
+--   CONTACT_PING:<queued 0/1>:<score>:<rating>:<wins>:<losses>[:<account tag>]   answered with a CONTACT_PONG of the same
 -- When someone becomes a direct contact (seen, played, or answered a ping) the two of
 -- you swap contact lists, so one link across the realm split brings in everyone they
 -- know. Shared entries carry how long ago their owner last saw that player:
@@ -875,6 +875,13 @@ local function MyLFMFields()
     return (queued and "1" or "0") .. ":" .. MyScore() .. ":" .. MyPvP()
 end
 
+-- What pings and pongs carry: the above, then our account tag, which groups alts on the
+-- leaderboard (Leaderboard.lua). Builds up to 1.6.1 neither send nor read the tag.
+local function MyPingFields()
+    local LB = TTS.Leaderboard
+    return MyLFMFields() .. (LB and (":" .. LB:AccountId()) or "")
+end
+
 -- Our name with our version after it ("Firstname Surname-1.4.4"), ending lobby hellos and
 -- LFM_HERE, for the update notice (UpdateNotice.lua). Every build's NormalizeName drops a
 -- name's "-..." as a realm tag, so builds from before this read just the name.
@@ -928,7 +935,7 @@ function TTS.Net:PingContacts(background)
         return (a.seen or 0) > (b.seen or 0)
     end)
 
-    local fields = MyLFMFields()
+    local fields = MyPingFields()
     for i = 1, math.min(#due, perTick) do
         local name = due[i].name
         local key = name:lower()
@@ -2545,13 +2552,13 @@ function TTS.Net:OnReceive(msg, sender)
         s.offlineUntil = nil
         s.queued = (parts[2] == "1")
         s.score = tonumber(parts[3]) or s.score
-        if tonumber(parts[3]) and TTS.Leaderboard then TTS.Leaderboard:Heard(sender, tonumber(parts[3])) end
+        if tonumber(parts[3]) and TTS.Leaderboard then TTS.Leaderboard:Heard(sender, tonumber(parts[3]), parts[7]) end
         local pvp = TTS.PvP.Parse(parts[4], parts[5], parts[6])
         s.pvp = pvp or s.pvp
         if cmd == "CONTACT_PONG" then
             pendingPings[key] = nil
         else
-            TTS.Net:Send(sender, "CONTACT_PONG:" .. MyLFMFields())
+            TTS.Net:Send(sender, "CONTACT_PONG:" .. MyPingFields())
             -- A contact's waiting room checks on us: if we're in a game, it goes on their list
             if TTS.Spectate then TTS.Spectate:OnHello(sender) end
         end

@@ -1047,6 +1047,14 @@ S["deckview.link.desc"] = "Puts the deck in your chat message. Players with the 
 S["deckview.copy"] = "Copy Code"
 S["deckview.copy.desc"] = "The deck as a line of text, to post anywhere. Import Deck reads it back."
 S["deckview.copyPopup"] = "Press Ctrl+C to copy the deck's code. Anyone can open it with Import Deck in the Deckbuilder."
+-- Smart Build (UI\SmartDeck.lua)
+S["smart.button"] = "Smart Build"
+S["smart.button.desc"] = "Builds a 40-card deck from the cards you own, in this deck slot. Click again for a different one."
+S["smart.replace"] = "Replace %s (%d cards) with a deck built from your cards?"
+S["smart.built"] = "|cFF00FF00[TTSE]|r Smart Build filled |cFFFFD200%s|r with a new deck%s. Click it again for a different one."
+S["smart.fewCards"] = "|cFFFFA500[TTSE]|r Only %d of your cards fit this deck, so the rest are Prayers. Collect more denizens for a stronger one."
+S["smart.onlyDeck"] = "|cFFFFA500[TTSE]|r This is the only deck Smart Build can make from your cards for now."
+S["smart.noCards"] = "|cFFFF2222[TTSE]|r You only own Prayers so far. Defeat denizens out in the world to collect their cards."
 
 -- SOLO ENCOUNTERS
 -- Encounters are named after their zone (zone.<English zone>); override with
