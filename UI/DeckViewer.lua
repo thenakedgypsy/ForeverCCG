@@ -481,7 +481,7 @@ do
     -- Smart Build is off until 1.7: turn these three lines back on, and its line in the toc
     -- local smartBtn = CreateButton(DB, 96, "smart.button", "smart.button", "smart.button.desc")   -- UI\SmartDeck.lua
     -- smartBtn:SetPoint("RIGHT", shareBtn, "LEFT", -4, 0)
-    -- smartBtn:SetScript("OnClick", function() TTS:SmartBuild(TTS_ActiveDeckIndex) end)
+    -- smartBtn:SetScript("OnClick", function() TTS:ToggleSmartWizard() end)
 end
 
 -- =========================================================================

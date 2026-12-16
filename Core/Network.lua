@@ -521,7 +521,9 @@ end
 local function NameMatchesUnit(name, unit)
     if not UnitExists(unit) then return false end
     local want = NormalizeName(name):lower()
-    local n = NormalizeName(UnitName(unit)):lower()
+    local unitName = UnitName(unit)
+    if IsSecret(unitName) then return false end   -- hidden from addons by the client
+    local n = NormalizeName(unitName):lower()
     -- The waiting-room name may be "Firstname Surname" while UnitName is just "Firstname"
     return n ~= "" and (want == n or want:sub(1, #n + 1) == n .. " ")
 end

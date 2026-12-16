@@ -462,6 +462,8 @@ local function FindUnit(name)
     local want = (name:match("^[^-]+") or name):lower()
     local function Matches(unit)
         local n = UnitName(unit)
+        -- The client can hide a unit's name from addons (a "secret" value): no match then
+        if issecretvalue and issecretvalue(n) then return false end
         return type(n) == "string" and n:lower() == want
     end
     local units = { "target", "focus", "mouseover" }

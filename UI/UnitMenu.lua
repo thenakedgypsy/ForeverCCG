@@ -32,6 +32,7 @@ if TTS.Net and TTS.Net.OnChannelMessage then
 end
 
 local function StripRealm(name)
+    if issecretvalue and issecretvalue(name) then return "" end   -- hidden from addons by the client
     return ((name or ""):match("^([^%-]+)") or ""):trim()
 end
 
@@ -40,7 +41,7 @@ local function MenuName(ctx)
     local name = StripRealm(ctx.name)
     if name == "" and ctx.unit then name = StripRealm(UnitName(ctx.unit)) end
     if name == "" then return nil end
-    if not name:find(" ") and ctx.surname and ctx.surname ~= "" then
+    if not name:find(" ") and not (issecretvalue and issecretvalue(ctx.surname)) and ctx.surname and ctx.surname ~= "" then
         name = name .. " " .. ctx.surname
     end
     return name

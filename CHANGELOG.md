@@ -1,3 +1,11 @@
+## 1.6.4
+*   gear cards: Horde can now collect Kirin Tor Spellblade. Its only Horde merchant was in Dalaran, which is hostile to the Horde. It now counts as an Alliance Gear Card, so Horde weapon and armor merchants can give it once you have every copy of your own side's Gear Cards
+*   gear cards: Horde players are no longer stopped from getting the Alliance's Gear Cards by the missing Kirin Tor Spellblade
+*   card NPC tracker: Dalaran's card NPCs no longer show for Horde
+
+## 1.6.3
+*   fixed: an error that could repeat during a match against another player when you targeted or moused over someone whose name the game hides from addons. The same is fixed for party and raid checks and the right-click player menu
+
 ## 1.6.2
 *   leaderboard: players' other characters no longer fill it up. Characters are now matched to their player as soon as you hear from them, and characters with exactly the same high score share one place
 *   leaderboard: characters who can't be matched to a player, because they haven't been on since the leaderboard arrived in 1.5.3, are forgotten after 3 days instead of 60. They come back when they're next online. Old entries clear over the next few days, faster as more players update

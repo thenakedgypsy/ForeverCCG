@@ -94,7 +94,7 @@ TTS:AddCards({
 
     -- Levels 30-40
     ["GEAR19"] = Gear("GEAR19", "Kirin Tor Spellblade", "{3}", 3, "C", "Alterac Mountains",
-        { Alliance = 275623, Neutral = 32334 },   -- Valaden Silverblade / Nixi Fireclaw, Dalaran
+        { Alliance = 275623 },   -- Valaden Silverblade, Dalaran (hostile to the Horde)
         2, 1, { "hexproof" }, "INV_Sword_10", "Equip: +2/+1 and Anti-Magic."),
     ["GEAR20"] = Gear("GEAR20", "Stromgarde Warhammer", "{4}", 4, "C", "Arathi Highlands",
         { Alliance = 1471, Horde = 9555 },   -- Jannos Ironwill, Refuge Pointe / Mu'uta, Hammerfall
@@ -297,7 +297,7 @@ TTS.GIFT_TRAILS.gear = {
     Alliance = { 54, 2046, 1273, 1240, 3609, 3613, 1668, 1469, 1362, 4183, 4187, 3491, 3493, 3088, 956,
         11137, 3953, 225, 226, 1441, 1450, 3543, 3053, 275623, 1471, 1322, 2482, 2845, 4888, 4886, 9179, 260566, 259766,
         1695, 8131, 8161, 11703, 14301, 5508, 3000, 15315, 1296, 10857, 11184, 11182, 11536, 15176 },
-    Horde = { 3163, 3167, 3077, 3080, 2136, 2135, 9553, 3553, 3479, 3493, 9549, 6028, 3539, 9551, 32334,
+    Horde = { 3163, 3167, 3077, 3080, 2136, 2135, 9553, 3553, 3479, 3493, 9549, 6028, 3539, 9551,
         9555, 12045, 1146, 1381, 2845, 4884, 4883, 1407, 981, 260566, 259766, 9548, 8159, 8131, 14737, 10361, 3000,
         10379, 10856, 11184, 11182, 11536, 15176 },
 }

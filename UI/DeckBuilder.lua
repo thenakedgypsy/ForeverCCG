@@ -1139,11 +1139,11 @@ local function CardTooltip_OnLeave()
     end
 end
 
--- The Deckbuilder's look, for the Collection Guide (kept in one table to spare the file's locals)
+-- The Deckbuilder's look, for the Collection Guide and Smart Build (kept in one table to spare the file's locals)
 D.UI = {
     STYLE = STYLE, LAYOUT = LAYOUT,
     Skin = Skin, SetBg = SetBg, SetBorder = SetBorder,
-    CreateFlatButton = CreateFlatButton, GetTypeGroup = GetTypeGroup,
+    CreateFlatButton = CreateFlatButton, CreatePanelButton = CreatePanelButton, GetTypeGroup = GetTypeGroup,
 }
 
 -- =========================================================================
@@ -2391,7 +2391,7 @@ end
 
 -- For the deck viewer (UI\DeckViewer.lua), which saves decks by the same rules
 D.GetTypeGroup, D.CheckAdd, D.BreaksLastPlayableDeck = GetTypeGroup, CheckAdd, BreaksLastPlayableDeck
-D.IsCardUnlocked = IsCardUnlocked   -- (and Smart Build, UI\SmartDeck.lua)
+D.IsCardUnlocked, D.Keyword = IsCardUnlocked, Keyword   -- (and Smart Build, UI\SmartDeck.lua)
 
 function D:AddCardToDeck(cardId)
     local card = TTS.Cards and TTS.Cards[cardId]
