@@ -235,7 +235,7 @@ local SECTION_W, SECTION_GAP = 372, 8
 local SIDE, BTN_H, BTN_GAP, FIRST_Y = 10, 24, 4, -32
 local GRID_BTN_W = (SECTION_W - 2 * SIDE - 12) / 2     -- two to a row, 12 apart
 local STATUS_Y = FIRST_Y - BTN_H - 8                    -- under Build's buttons
-local CAMPFIRE_LINE_H = 16                             -- the campfire bonus line under Collect's button
+local CAMPFIRE_LINE_H = 16                             -- the daily bonuses line under Collect's button
 local COLLECT_H = -FIRST_Y + 2 * BTN_H + BTN_GAP + CAMPFIRE_LINE_H + 10   -- two rows of buttons
 local BUILD_H = -STATUS_Y + 34                          -- room for two lines of status
 -- The PvE and PvP sections, one under the other (THE PvE AND PvP SECTIONS, below, which sizes
@@ -279,7 +279,7 @@ collectSection.leaderboardBtn:SetScript("OnClick", function()
     if TTS.Leaderboard then OpenFromMain(TTS.Leaderboard:Open()) end
 end)
 
--- Under them: the daily bonuses, the campfire bonus (more card drops; running or how long
+-- Under them: the daily bonuses, the PvP bonus (more card drops; running or how long
 -- until the next) and the daily dungeon pack, one timer once both are had (UpdateTimers, below)
 local campfireLabel = collectSection:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 campfireLabel:SetPoint("TOP", collectSection, "TOP", 0, RowY(2) - BTN_H - 4)
@@ -850,12 +850,12 @@ end
 AddHoverTip(campfireLabel, "main.campfireTipTitle", "main.campfireTip")
 AddHoverTip(timersLabel, "main.prizeTipTitle", "main.prizeTip")
 
--- The timers: ready (green), or the time left (grey); while the campfire bonus runs, its
+-- The timers: ready (green), or the time left (grey); while the PvP bonus runs, its
 -- time left (orange)
 local GREEN, GREY, ORANGE = "|cFF1AFF1A", "|cFF999999", "|cFFFF9933"
 
 -- The daily bonuses as they stand: each one's label and coloured value, and the seconds
--- until each can be had again (nil while it can be, or while the campfire's runs)
+-- until each can be had again (nil while it can be, or while the PvP bonus runs)
 local function DailyBonuses()
     local C, P = TTS.Campfire, TTS.Packs
     local warmth = C and C:Remaining()

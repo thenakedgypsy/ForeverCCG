@@ -284,13 +284,9 @@ function E:EndMatch(outcome, reason)
         local line = (delta or why) and TTS.PvP:ResultText(delta, why)
         if line then rewardText = (rewardText or "") .. "\n\n" .. line end
         if delta and delta ~= 0 then newRating = TTS.PvP:Get() end
-        -- A finished game started at the same campfire warms both players (Campfire.lua)
-        if TTS.Campfire then
-            if (outcome == "won" or outcome == "lost" or outcome == "conceded") and why ~= "disconnect" then
-                TTS.Campfire:MatchFinished()
-            else
-                TTS.Campfire.shared = false
-            end
+        -- The day's first finished game gives an hour of better card drops (Campfire.lua)
+        if TTS.Campfire and (outcome == "won" or outcome == "lost" or outcome == "conceded") and why ~= "disconnect" then
+            TTS.Campfire:MatchFinished()
         end
     end
 
@@ -1410,8 +1406,6 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
         if TTS:HasFoil(cardId) then self.localFoils[cardId] = true end
     end
     if not self.isSolo then TTS.Net:SendFoils(self.opponent, self.localFoils) end
-    -- Started at a campfire with them? (Campfire.lua, checked at the start only)
-    if TTS.Campfire then TTS.Campfire:BeginMatch(self.isSolo, self.opponent) end
 
     -- (a fair opening hand: 2-4 Prayers, FAIR OPENING HAND)
     if not (scripted and scripted.fixedOrder) then self:FairShuffle(self.localState.deck, 7) end

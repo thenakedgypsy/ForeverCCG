@@ -1,3 +1,11 @@
+## 1.6.7
+*   daily PvP bonus: the Campfire Bonus no longer needs a campfire. The first PvP game you finish each day, win or lose, gives you the hour of better creature card drops
+
+## 1.6.6
+*   booster packs: Onyxia now drops eight Onyxia's Lair packs each time you defeat her (was two)
+*   booster packs: each Dungeons pack you get now has a 25% chance of bringing a raid pack with it, from a random raid (was 5% for each raid, about 14% in all)
+*   booster packs: the daily dungeon bonus is now two packs instead of one: a Dungeons pack and a raid pack from a random raid, always
+
 ## 1.6.4
 *   gear cards: Horde can now collect Kirin Tor Spellblade. Its only Horde merchant was in Dalaran, which is hostile to the Horde. It now counts as an Alliance Gear Card, so Horde weapon and armor merchants can give it once you have every copy of your own side's Gear Cards
 *   gear cards: Horde players are no longer stopped from getting the Alliance's Gear Cards by the missing Kirin Tor Spellblade

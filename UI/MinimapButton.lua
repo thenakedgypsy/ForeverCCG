@@ -168,7 +168,7 @@ local function BuildMinimapTooltip(tip)
     if TTS.PvP then
         tip:AddDoubleLine(L("minimap.rating"), TTS.PvP.ColoredRating((TTS.PvP:Get())), 1, 1, 1, 1, 0.82, 0)
     end
-    -- Campfire warmth running (Campfire.lua): the time left, never the size; once today's has
+    -- The daily PvP bonus running (Campfire.lua): the time left, never the size; once today's has
     -- been had, how long until the next can be (midnight); otherwise that it's ready
     local warmth = TTS.Campfire and TTS.Campfire:Remaining()
     if warmth then

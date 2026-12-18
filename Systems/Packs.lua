@@ -638,8 +638,9 @@ end
 
 -- `n` packs (default 1) of `key`, told in chat as coming from `from` (a boss's name, a
 -- tournament's name). Every Dungeons pack given this way, whatever gives it (a final boss,
--- the daily kill bonus, the Daily Challenge, the Eternity Draft, a tournament), rolls for a
--- bonus raid pack too (P:RollRaidBonus). (Admin grants and the one-off gifts use P:Add.)
+-- the Daily Challenge, the Eternity Draft, a tournament), rolls for a bonus raid pack too
+-- (P:RollRaidBonus); the daily kill bonus always brings one (GiveDailyPack).
+-- (Admin grants and the one-off gifts use P:Add.)
 function P:Give(key, from, n)
     n = n or 1
     if not self:Add(key, n) then return false end
@@ -650,33 +651,31 @@ function P:Give(key, from, n)
     return true
 end
 
--- Each Dungeons pack gained rolls RAID_PACK_CHANCE for each raid pack that can be opened, in
--- a random order: the first that comes up is given, and that's all. One raid pack at most
--- each time Dungeons packs are given, however many. Any other kind of pack comes alone.
-P.RAID_PACK_CHANCE = 0.05
+-- Each Dungeons pack gained has RAID_PACK_CHANCE to bring a raid pack along, from a random
+-- raid whose pack can be opened. One raid pack at most each time Dungeons packs are given,
+-- however many. Any other kind of pack comes alone.
+P.RAID_PACK_CHANCE = 0.25
 
-function P:RollRaidBonus(key, from, n)
-    if key ~= "dungeon" then return end
+-- One pack of a random raid (of those that can be opened)
+function P:GiveRaidPack(from)
     local raids = {}
     for _, t in ipairs(self.TYPES) do
         if t.raid and not t.disabled then raids[#raids + 1] = t.key end
     end
+    if #raids > 0 then self:Give(raids[math.random(#raids)], from, 1) end
+end
+
+function P:RollRaidBonus(key, from, n)
+    if key ~= "dungeon" then return end
     for _ = 1, n or 1 do
-        -- shuffled, so no raid's pack is first in line every time
-        for i = #raids, 2, -1 do
-            local j = math.random(i)
-            raids[i], raids[j] = raids[j], raids[i]
-        end
-        for _, k in ipairs(raids) do
-            if math.random() < self.RAID_PACK_CHANCE then
-                self:Give(k, from, 1)
-                return
-            end
+        if math.random() < self.RAID_PACK_CHANCE then
+            self:GiveRaidPack(from)
+            return
         end
     end
 end
 
--- (card.packCount: packs a kill gives, default 1; Onyxia gives 2)
+-- (card.packCount: packs a kill gives, default 1; Onyxia gives 8)
 local function GivePack(key, card)
     P:Give(key, TTS:CardName(card) or card.name or "", tonumber(card.packCount) or 1)
 end
@@ -785,7 +784,8 @@ end
 
 -- =========================================================================
 -- DAILY DUNGEON PACK: the first final dungeon boss (packDrop = DAILY_PACK) killed each day
--- gives one more Dungeons pack, grey or not, on top of its usual one. Once a day per account
+-- gives two more packs, grey or not, on top of its usual one: a Dungeons pack and a random
+-- raid's pack (always, so this Dungeons pack doesn't roll for one). Once a day per account
 -- (TTS_Packs.dailyDay), resetting at local midnight as the campfire does (Campfire.lua).
 -- =========================================================================
 local DAILY_PACK = "dungeon"
@@ -813,7 +813,7 @@ local function GiveDailyPack(key, card)
     local from = TTS:CardName(card) or card.name or ""
     Say(L("packs.daily", "|cFFFFD200" .. P:Name(key) .. "|r", from))
     if TTS.Sound and TTS.Sound.PlayUI then TTS.Sound:PlayUI("packOpen") end
-    P:RollRaidBonus(key, from, 1)
+    P:GiveRaidPack(from)
 end
 
 function P:AwardFromKill(card, guid)
