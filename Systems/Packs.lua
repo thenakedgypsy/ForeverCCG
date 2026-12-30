@@ -729,6 +729,8 @@ do
         if name ~= "ForeverCCG" then return end
         self:UnregisterEvent("ADDON_LOADED")
         local store = Store()
+        -- (first: the gifts below would make a new player look like an old one)
+        if store.newYearDue == nil then store.newYearDue = HadAddonBefore(store) end
         local gifts = {}   -- the pack keys given now, told in chat
         if store.raidGift16 == nil then
             store.raidGift16 = HadAddonBefore(store)
@@ -765,6 +767,59 @@ do
                 Changed()
             end)
         end)
+    end)
+end
+
+-- =========================================================================
+-- NEW YEAR GIFT (1.7): one pack of every kind that can be opened, with a Happy New Year popup.
+-- Never before NEW_YEAR.from (the player's local date). An account that had the add-on before
+-- 1.7 gets it on its first login from then on, however late (TTS_Packs.newYearDue, decided once with the gifts above: true = due,
+-- false = a new player). A new player gets it by logging in between NEW_YEAR.from and
+-- NEW_YEAR.to, both included. Once per account: TTS_Packs.newYear = the year given.
+-- =========================================================================
+local NEW_YEAR = { year = 2027, from = "2027-01-01", to = "2027-01-31" }
+
+TTS.Dialog:Register("TTS_NEW_YEAR", {
+    text = "%s",
+    OnAccept = function()
+        if TTS.PackOpener then TTS.PackOpener:Open() end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+})
+
+-- The popup alone (gives nothing)
+function P:ShowNewYear()
+    local names = {}
+    for _, t in ipairs(self.TYPES) do
+        if not t.disabled then names[#names + 1] = "|cFFFFD200" .. self:Name(t.key) .. "|r" end
+    end
+    local def = TTS.Dialog:Get("TTS_NEW_YEAR")
+    def.button1, def.button2 = L("packs.button"), CLOSE or "Close"
+    TTS.Dialog:Popup("TTS_NEW_YEAR", L("packs.newYear", NEW_YEAR.year, table.concat(names, "\n")))
+end
+
+function P:GiveNewYearGift()
+    local store = Store()
+    local today = date("%Y-%m-%d", (GetServerTime and GetServerTime()) or time())
+    if store.newYear == NEW_YEAR.year or today < NEW_YEAR.from then return end
+    if not store.newYearDue and today > NEW_YEAR.to then return end
+    store.newYear = NEW_YEAR.year
+    for _, t in ipairs(self.TYPES) do
+        if not t.disabled then self:Add(t.key, 1) end
+    end
+    Say(L("packs.newYearChat"))
+    self:ShowNewYear()
+end
+
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent", function(self)
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        TTS:SafeAfter(5, function() P:GiveNewYearGift() end)
     end)
 end
 
