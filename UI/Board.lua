@@ -159,7 +159,9 @@ function TTS:GetCardTagLine(card)
     if not card or (card.type ~= "Creature" and card.subType ~= "Gear") then return nil end
     local parts = {}
     if card.creatureType then table.insert(parts, Loc:Term("creatureType", card.creatureType)) end
-    if card.faction then table.insert(parts, "|cFFFFD200" .. Loc:Term("faction", card.faction) .. "|r") end
+    for _, f in ipairs(TTS:CardFactions(card)) do
+        table.insert(parts, "|cFFFFD200" .. Loc:Term("faction", f) .. "|r")
+    end
     if card.zone then table.insert(parts, "|cFF888888" .. Loc:Term("zone", card.zone) .. "|r") end
     if #parts == 0 then return nil end
     return table.concat(parts, "  •  ")
@@ -4434,7 +4436,7 @@ function B:UpdateDisplay()
     B.nextPhaseBtn:SetText(L("board.btn.nextPhaseTo", L("board.next." .. nextStep)))
     -- Neither does anything while a choice is open or our undo request waits on the
     -- opponent (they'd only be refused), so both grey out meanwhile
-    if E:ChoiceOpen() or (E.undo and E.undo.pending) then
+    if E:ChoiceOpen() or (E.undo and E.undo.pending) or E.trapWait then
         B.nextPhaseBtn:Disable()
         B.endTurnBtn:Disable()
     end
@@ -4449,6 +4451,8 @@ function B:UpdateDisplay()
     -- =====================================================================
     if E.pendingDiscard then
         B.phaseText:SetText("|cFFFFCC00" .. L("phase.discard") .. "|r")
+    elseif E.trapWait then
+        B.phaseText:SetText("|cFFFFD200" .. L("phase.trapWait") .. "|r")
     elseif E.targeting then
         B.phaseText:SetText("|cFFFFD200" .. L("phase.targetingFor", Loc:Data("targetType." .. tostring(E.targeting.targetType), E.targeting.targetType), E.targeting.cardName) .. "|r")
     elseif E.phase == "COMBAT_BLOCK" and E.blockingState then
@@ -4475,6 +4479,7 @@ function B:UpdateDisplay()
     B.SetDeckStack(oppDeckFrame, E:RemoteDeckCount())
     B:UpdateGraveyards()
     B:UpdateWhatHappened()
+    if B.UpdateTraps then B:UpdateTraps() end   -- (UI\TrapRow.lua)
 
     local oppCount = math.min(10, E.remoteState.handCount or 0)
     for i = 1, 10 do
@@ -4800,6 +4805,7 @@ fade:SetSmoothing("IN_OUT")
 local function WaitingOnUs(E)
     if not E.inMatch or E.awaitingDeckPick or E.viewing then return nil end
     if E.targeting or E.pendingDiscard or E:HasPendingChoice() then return "choice" end
+    if E.trapWait then return nil end   -- (on their Traps' answer)
     local bs = E.blockingState
     if E.phase == "COMBAT_BLOCK" and bs then
         if bs.isRemoteAttacking then

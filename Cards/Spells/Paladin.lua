@@ -86,4 +86,11 @@ TTS:AddCards({
         art = "Interface\\Icons\\Spell_Nature_TimeStop",
         effect = { ops = { { op = "destroy", to = "all_creatures" } } }
     },
+    ["PAL13"] = {
+        id = "PAL13", name = "Repentance", cost = "{1}{W}", cmc = 2, color = "W", type = "Trap", class = "Paladin",
+        text = "When your opponent plays a denizen, it permanently gets -3/-0.",
+        art = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
+        trap = { on = "denizen" },
+        effect = { ops = { { op = "buff", to = "target", p = -3, t = 0, perm = true } } }
+    },
 })

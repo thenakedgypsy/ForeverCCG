@@ -86,4 +86,18 @@ TTS:AddCards({
         art = "Interface\\Icons\\Ability_Rogue_DualWeild",
         effect = { target = "creature", ops = { { op = "destroy", to = "target", only = { nonColor = "B" } } } }
     },
+    ["ROG13"] = {
+        id = "ROG13", name = "Blind", cost = "{1}{B}", cmc = 2, color = "B", type = "Trap", class = "Rogue",
+        text = "When your opponent attacks, Freeze the attacker with the most power and remove it from combat.",
+        art = "Interface\\Icons\\Spell_Shadow_MindSteal",
+        trap = { on = "attack", strongest = true },
+        effect = { ops = { { op = "freeze", to = "target" }, { op = "stopAttack", to = "target" } } }
+    },
+    ["ROG14"] = {
+        id = "ROG14", name = "Disarm Trap", cost = "{B}", cmc = 1, color = "B", type = "Sorcery", class = "Rogue",
+        text = "Destroy your opponent's oldest Trap. Deal 1 damage to the opponent. Draw 1.",
+        art = "Interface\\Icons\\Spell_Shadow_GrimWard",
+        noTraps = true,   -- sets off none itself (Engine\Traps.lua)
+        effect = { ops = { { op = "destroyTraps", n = 1 }, { op = "damage", to = "enemy_player", n = 1 }, { op = "draw", n = 1 } } }
+    },
 })

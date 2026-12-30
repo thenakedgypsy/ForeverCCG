@@ -67,7 +67,7 @@ TTS:AddCards({
     ["MAR08"] = {
         id = "MAR08", name = "Lord Vyletongue", cost = "{3}{B}{B}", cmc = 5, color = "B", type = "Creature",
         power = 8, toughness = 7, blink = true, reach = true, firstStrike = true, isMob = true, isBoss = true, displayId = 12334,
-        zone = "Maraudon", creatureType = "Demon", npcId = 12236,
+        zone = "Maraudon", creatureType = "Demon", faction = "Satyr", npcId = 12236,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Ambush. Blink. Ranged."
     },

@@ -15,10 +15,10 @@ TTS:AddCards({
     -- THE HALL OF THANES
     ["HOT01"] = {
         id = "HOT01", name = "Bloodhound Runt", cost = "{1}{G}", cmc = 2, color = "G", type = "Creature",
-        power = 3, toughness = 2, haste = true, isMob = true, isBoss = true, displayId = 8180,
+        power = 3, toughness = 2, haste = true, truesight = true, isMob = true, isBoss = true, displayId = 8180,
         zone = "The Hall of Thanes", creatureType = "Beast", faction = "Dark Iron", npcId = 263470,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Charge."
+        text = "Charge. Truesight."
     },
     ["HOT02"] = {
         id = "HOT02", name = "Fiery Assistant", cost = "{1}{R}", cmc = 2, color = "R", type = "Creature",

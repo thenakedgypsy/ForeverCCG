@@ -71,10 +71,10 @@ TTS:AddCards({
     },
     ["ULD09"] = {
         id = "ULD09", name = "Obsidian Sentinel", cost = "{2}{W}{W}", cmc = 4, color = "W", type = "Creature",
-        power = 4, toughness = 9, bulwark = 2, defender = true, isMob = true, isBoss = true, displayId = 5285,
+        power = 4, toughness = 9, bulwark = 2, defender = true, truesight = true, isMob = true, isBoss = true, displayId = 5285,
         zone = "Uldaman", creatureType = "Mechanical", npcId = 7023,
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
-        text = "Protection. Shield Wall 2."
+        text = "Protection. Shield Wall 2. Truesight."
     },
     ["ULD10"] = {
         id = "ULD10", name = "Galgann Firehammer", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",

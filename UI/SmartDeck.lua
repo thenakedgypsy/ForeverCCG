@@ -14,17 +14,18 @@ local DB = TTS.DeckBuilderFrame
 
 -- =========================================================================
 -- SMART BUILD
--- The Deckbuilder's Smart Build button (made in UI\DeckViewer.lua, beside Share Deck) opens a
--- wizard over the card pool. Its steps pick what to lean into: colours, denizen types and
--- factions, zones, keywords and effects, then pace, mix and class spells. Any of them can be
--- left empty. It then fills the open deck slot with a 40-card deck from the cards you own.
+-- Picks a 40-card deck from the cards you own. Two wizards use it, both over the card pool:
+-- the simple one (UI\DeckWizard.lua, the Deckbuilder's "Deck Wizard"), and behind its
+-- "More options" the one in this file. Its steps pick what to lean into: colours, denizen types
+-- and factions, zones, keywords and effects, then pace, mix and class spells. Any of them can be
+-- left empty.
 -- A deck is built card by card: each pick is the card worth the most next to the ones already
 -- in (its stats and effects for its cost, the mana curve, factions and creature types that
 -- help each other), and cards matching your picks are worth more (LEAN). With no colours
--- picked, every set of one to three is tried and the best deck is used. Building again while
--- the deck is unchanged gives the next best.
---   TTS:ToggleSmartWizard()   opens / closes the wizard
---   TTS:SmartBuild(slot)      builds with the wizard's picks
+-- picked, every set of one to three is tried. Nothing here saves a deck: the simple wizard
+-- previews it, and saves it once the player says so.
+--   TTS.SmartWizard:Show()   opens this wizard
+--   TTS.SmartDeck            what the simple one uses
 -- =========================================================================
 local DECK_SIZE = 40
 local COLORS = { "W", "U", "B", "R", "G" }
@@ -73,18 +74,22 @@ local GEAR_PER_DENIZENS = 5            -- a Gear Card for every this many denize
 local KEYWORD_VALUE = {
     flying = 1.5, unblockable = 1.5, deathtouch = 1.5, firstStrike = 1, lifelink = 1, hexproof = 1,
     trample = 0.5, vigilance = 0.5, haste = 0.5, reach = 0.5, bulwark = 1, support = 0.5, shielded = 1,
-    fireShield = 1, sunder = 1, enrage = 0.5, blink = -1,
+    fireShield = 1, sunder = 1, enrage = 0.5, blink = -1, truesight = 0.5,
 }
 
 -- An effect op's worth for each point of its n, by who it hits
-local DAMAGE = { target = 1.2, strongest_enemy = 1.3, enemy_creatures = 2.5, all_creatures = 0.8,
+local DAMAGE = { attackers = 2, target = 1.2, strongest_enemy = 1.3, enemy_creatures = 2.5, all_creatures = 0.8,
     enemy_player = 0.6, self_player = -0.5 }
 -- Ops worth the same whatever their n (group = when they hit every enemy denizen)
 local FLAT = {
     destroy = { 6, group = 10 }, steal = { 7 }, tuck = { 4 }, bounce = { 2.5 },
     freeze = { 1.5, group = 4 }, tap = { 1, group = 3 }, raise = { 3.5 }, shielded = { 1.5 },
     regen = { 1 }, raze = { 0.5 }, dispel = { 1 }, mana = { 0.5 },
+    stopAttack = { 1.5 }, loseKw = { 0.5 }, destroyTraps = { 1 },
 }
+-- Traps: one that counters a spell (or only one aimed at you), one that hits the strongest
+-- attacker rather than whatever comes, and each copy after the first (two can't be set at once)
+local TRAP_COUNTER, TRAP_COUNTER_YOU, TRAP_STRONGEST, TRAP_COPY = 5.5, 4, 1, 1.5
 
 local function Num(v, default) return tonumber(v) or default or 0 end
 
@@ -117,7 +122,7 @@ local function OpValue(op, target)
     elseif kind == "buff" then
         v = BonusValue(op) * (to == "friendly_creatures" and 2 or 1) * (op.untilEnd and 0.5 or 1)
     elseif FLAT[kind] then
-        v = (to == "enemy_creatures" and FLAT[kind].group) or FLAT[kind][1]
+        v = ((to == "enemy_creatures" or to == "attackers") and FLAT[kind].group) or FLAT[kind][1]
         if to == "all_creatures" then v = v * 0.6 end
         -- Destroying your own denizen is a price, not a prize
         if kind == "destroy" and to == "target" and target == "friendly_creature" then v = -2 end
@@ -142,6 +147,10 @@ local function BaseScore(card, group)
         if card.enemyAnthem then v = v + 2 end
         if card.gearDiscount then v = v + 0.5 end
         return v
+    elseif card.trap then
+        local v = EffectValue(card.effect) + (card.trap.strongest and TRAP_STRONGEST or 0)
+        if card.trap.counter then v = card.trap.atYou and TRAP_COUNTER_YOU or TRAP_COUNTER end
+        return v - cmc * 1.3
     elseif group ~= "Creature" then
         return EffectValue(card.effect) - cmc * 1.3
     end
@@ -188,6 +197,7 @@ local EFFECT_OPS = {
 local EFFECT_FIELDS = { "effect", "etb", "onDeath", "onAttack", "ability", "onTurnStart" }
 
 local function HasEffect(card, id)
+    if id == "removal" and card.trap and card.trap.counter then return true end
     local counted = EFFECT_OPS[id]
     for _, field in ipairs(EFFECT_FIELDS) do
         local effect = card[field]
@@ -209,7 +219,7 @@ end
 -- Whether a card matches a value of each kind of pick
 local MATCH = {
     types    = function(card, v, group) return group == "Creature" and card.creatureType == v end,
-    factions = function(card, v, group) return group == "Creature" and card.faction == v end,
+    factions = function(card, v, group) return group == "Creature" and TTS:CardHasFaction(card, v) end,
     zones    = function(card, v) return card.zone == v end,
     keywords = function(card, v) return DB.Keyword.Has(card, v) end,
     effects  = function(card, v) return HasEffect(card, v) end,
@@ -238,34 +248,12 @@ local function Lean(card, group)
     return v
 end
 
--- Whether anything a card can match is picked (colours, pace and mix aren't)
-local function HasTheme()
-    for cat in pairs(MATCH) do
-        if next(prefs[cat]) then return true end
-    end
-    return false
-end
-
 local function PickedColors()
     local list = {}
     for _, col in ipairs(COLORS) do
         if prefs.colors[col] then list[#list + 1] = col end
     end
     return list
-end
-
--- The picks as text, to tell whether they changed since a deck was built
-local function PrefsKey()
-    local list = {}
-    for cat, picked in pairs(prefs) do
-        if type(picked) == "table" then
-            for value in pairs(picked) do list[#list + 1] = cat .. "=" .. value end
-        else
-            list[#list + 1] = cat .. "=" .. picked
-        end
-    end
-    table.sort(list)
-    return table.concat(list, ";")
 end
 
 -- The colours in a card's cost: { B = 2, ... }
@@ -288,6 +276,7 @@ local function OwnedCards()
     for id, card in pairs(TTS.Cards or {}) do
         if not card.isToken and not card.notCollectible and DB.IsCardUnlocked(id, card) then
             local group = DB.GetTypeGroup(card)
+            if group == "Trap" then group = "Spell" end   -- (they share the spells' place in a deck)
             if group ~= "Prayer" then
                 local lean = Lean(card, group)
                 pool[#pool + 1] = { id = id, card = card, group = group, pips = Pips(card),
@@ -328,7 +317,7 @@ local function Synergy(card, group, picked)
             if other.anthem and HasTag(card, other.anthem) then v = v + BonusValue(other.anthem) * 0.3 end
             if other.rally and HasTag(card, other.rally) then v = v + BonusValue(other.rally) * 0.3 end
             -- Chain Pull fetches another denizen of its faction
-            if card.chainPull and card.faction and other.faction == card.faction and other.id ~= card.id then
+            if card.chainPull and TTS:ShareFaction(card, other) and other.id ~= card.id then
                 pulls = pulls + 1
             end
         end
@@ -417,7 +406,7 @@ local function BuildDeck(colors, pool, hearths, plan, usage, useAll)
     local leastPips = 0   -- of the colour used least
 
     local function Score(c)
-        local v = c.base - (deck.cards[c.id] or 0) * 0.5   -- a little variety
+        local v = c.base - (deck.cards[c.id] or 0) * (c.card.trap and TRAP_COPY or 0.5)   -- a little variety
         if c.group == "Creature" then
             local slot = CostSlot(c.card)
             v = v + (plan.curve[slot] - (curve[slot] or 0)) * 0.8
@@ -500,126 +489,153 @@ local function ColorSets()
     return sets
 end
 
--- Different decks from your cards and picks, best first (none if no card fits)
-local function RankedDecks(plan)
+-- Building a deck a step at a time, so trying every set of colours doesn't freeze the game.
+-- picks = the kinds of pick, as prefs. job:Step() builds one deck and returns true once all
+-- are done; job.decks is then the different ones, best first (none if no card fits), and
+-- job.others how many cards besides Prayers each should have.
+local function NewJob(picks)
+    local job = { decks = {} }
+    local own = prefs
+    prefs = picks   -- (Lean, MakePlan and PickedColors read them)
+    local plan, colors = MakePlan(), PickedColors()
     local pool, hearths = OwnedCards()
-    local decks, seen, usage = {}, {}, {}
-    if #pool == 0 then return decks end
-    local colors = PickedColors()
+    prefs = own
+    job.others = plan.others
+
+    local decks, seen, usage = job.decks, {}, {}
     local sets, rounds = ColorSets(), 1
     if #colors > 0 then sets, rounds = { colors }, ROUNDS end
-    for round = 1, rounds do
-        for order, set in ipairs(sets) do
-            local deck = BuildDeck(set, pool, hearths, plan, usage, #colors > 1)
-            deck.signature, deck.order, deck.round = Signature(deck.cards), order, round
-            if deck.filled > 0 and not seen[deck.signature] then
-                seen[deck.signature] = true
-                decks[#decks + 1] = deck
-            end
-            if rounds > 1 then
-                for id, n in pairs(deck.cards) do usage[id] = (usage[id] or 0) + n end
-            end
+    if #pool == 0 then rounds = 0 end
+    local round, order = 1, 0
+
+    function job:Step()
+        order = order + 1
+        if order > #sets then round, order = round + 1, 1 end
+        if round > rounds then
+            table.sort(decks, function(a, b)
+                if a.round ~= b.round then return a.round < b.round end
+                if a.score ~= b.score then return a.score > b.score end
+                return a.order < b.order
+            end)
+            for i = #decks, MAX_DECKS + 1, -1 do decks[i] = nil end
+            return true
         end
-    end
-    table.sort(decks, function(a, b)
-        if a.round ~= b.round then return a.round < b.round end
-        if a.score ~= b.score then return a.score > b.score end
-        return a.order < b.order
-    end)
-    for i = #decks, MAX_DECKS + 1, -1 do decks[i] = nil end
-    return decks
-end
-
-local function Print(msg) DEFAULT_CHAT_FRAME:AddMessage(msg) end
-
--- What was last built in each slot: { signature, key = the picks (PrefsKey),
--- shown = { [signature] = true } }
-local lastBuilt = {}
-local notice   -- the wizard's line about the last build or click
-
-local function IsUntouched(slot)
-    local last = lastBuilt[slot]
-    return last ~= nil and last.signature == Signature(TTS_SavedDecks[slot].cards)
-end
-
-local function Build(slot)
-    local saved = TTS_SavedDecks[slot]
-    local plan, key = MakePlan(), PrefsKey()
-    local decks = RankedDecks(plan)
-    if #decks == 0 then
-        notice = L(next(prefs.colors) and "smart.noneInColors" or "smart.noneOwned")
-        TTS.SmartWizard:Refresh()
-        return
-    end
-
-    -- The best deck not shown yet; from the top again once they all have been
-    local current = Signature(saved.cards)
-    local shown = IsUntouched(slot) and lastBuilt[slot].key == key and lastBuilt[slot].shown or {}
-    local pick
-    for _, deck in ipairs(decks) do
-        if not shown[deck.signature] and deck.signature ~= current then pick = deck; break end
-    end
-    if not pick then
-        shown = {}
-        for _, deck in ipairs(decks) do
-            if deck.signature ~= current then pick = deck; break end
+        local deck = BuildDeck(sets[order], pool, hearths, plan, usage, #colors > 1)
+        deck.signature, deck.order, deck.round = Signature(deck.cards), order, round
+        if deck.filled > 0 and not seen[deck.signature] then
+            seen[deck.signature] = true
+            decks[#decks + 1] = deck
         end
+        if rounds > 1 then
+            for id, n in pairs(deck.cards) do usage[id] = (usage[id] or 0) + n end
+        end
+        return false
     end
-    if not pick then
-        notice = L("smart.onlyDeck")
-        TTS.SmartWizard:Refresh()
-        return
-    end
-
-    shown[pick.signature] = true
-    lastBuilt[slot] = { signature = pick.signature, key = key, shown = shown }
-    saved.cards = pick.cards
-
-    local symbols = ""
-    for _, col in ipairs(pick.colors) do symbols = symbols .. "{" .. col .. "}" end
-    if symbols ~= "" and TTS.FormatSymbols then symbols = " " .. TTS:FormatSymbols(symbols, 14) end
-    Print(L("smart.built", saved.name, symbols))
-    if pick.filled < plan.others then Print(L("smart.fewCards", pick.filled)) end
-    notice = HasTheme() and L("smart.matched", pick.matched, pick.filled) or L("smart.done")
-
-    if TTS.Sound then TTS.Sound:PlayUI("deckCard") end
-    DB:RefreshDeck()   -- (and the wizard, by its hook below)
+    return job
 end
 
--- (The addon's own dialog: UI\Dialog.lua)
-TTS.Dialog:Register("TTS_SMART_BUILD", {
-    text = "%s",
-    button1 = YES or "Yes",
-    button2 = NO or "No",
-    -- Only while that deck is still the open one (the player may have switched tabs, or
-    -- started a game, meanwhile)
-    OnAccept = function(_, slot)
-        if slot and slot == TTS_ActiveDeckIndex and DB:IsShown() then Build(slot) end
-    end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-})
+-- -------------------------------------------------------------------------
+-- Themes for the simple wizard (UI\DeckWizard.lua): what your cards have enough of
+-- -------------------------------------------------------------------------
+local THEME_CARDS = 8          -- a theme needs this many different cards, castable together
+local THEMES_SHOWN = 6
+local THEMES_PER_KIND = 2      -- of each kind first; what's left over then fills the list
+local THEME_PAYOFF = 3         -- a card that rewards the theme (an aura, a rally) counts as this many more
+-- (keywords no deck wants more of for their own sake)
+local NO_THEME = { unique = true, deplete = true, workshop = true, defender = true, blink = true }
 
--- Asks first if the slot holds a deck of your own (not an empty one, or one made here that
--- hasn't been changed since)
-function TTS:SmartBuild(slot)
-    self:EnsureDeckSlots()
-    local saved = TTS_SavedDecks[slot]
-    if not saved then return end
-    local count = self:DeckCardCount(saved)
-    if count == 0 or IsUntouched(slot) then
-        Build(slot)
+-- Returns { { cat, value, count }, ... }, best first. colors = { W = true, ... }, empty for any
+-- (then a theme's cards must fit in one or two colours).
+local function SuggestThemes(colors)
+    local pool = OwnedCards()
+    local sets = {}
+    if next(colors) then
+        sets[1] = colors
     else
-        TTS.Dialog:Popup("TTS_SMART_BUILD", L("smart.replace", saved.name, count), nil, slot)
+        for _, set in ipairs(ColorSets()) do
+            if #set <= 2 then
+                local allowed = {}
+                for _, col in ipairs(set) do allowed[col] = true end
+                sets[#sets + 1] = allowed
+            end
+        end
     end
+
+    local themes, byKey = {}, {}
+    local function Count(kind, cat, value, c)
+        local key = cat .. "=" .. value
+        local theme = byKey[key]
+        if not theme then
+            theme = { kind = kind, cat = cat, value = value, counts = {}, payoffs = 0 }
+            byKey[key] = theme
+            themes[#themes + 1] = theme
+        end
+        for i, allowed in ipairs(sets) do
+            local fits = true
+            for col in pairs(c.pips) do
+                if not allowed[col] then fits = false; break end
+            end
+            if fits then theme.counts[i] = (theme.counts[i] or 0) + 1 end
+        end
+        for _, field in ipairs({ "anthem", "rally" }) do
+            local bonus = c.card[field]
+            if bonus and TAG_PICKS[bonus.tag] == cat and bonus.value == value then
+                theme.payoffs = theme.payoffs + 1
+            end
+        end
+    end
+    for _, c in ipairs(pool) do
+        if c.group == "Creature" then
+            if c.card.creatureType then Count("types", "types", c.card.creatureType, c) end
+            for _, f in ipairs(TTS:CardFactions(c.card)) do Count("factions", "factions", f, c) end
+        end
+        for _, kw in ipairs(DB.Keyword.List()) do
+            if not NO_THEME[kw] and MATCH.keywords(c.card, kw) then Count("effects", "keywords", kw, c) end
+        end
+        for _, id in ipairs(EFFECT_ORDER) do
+            if HasEffect(c.card, id) then Count("effects", "effects", id, c) end
+        end
+    end
+
+    local good = {}
+    for _, theme in ipairs(themes) do
+        theme.count = 0
+        for _, n in pairs(theme.counts) do theme.count = math.max(theme.count, n) end
+        theme.worth = theme.count + theme.payoffs * THEME_PAYOFF
+        if theme.count >= THEME_CARDS then good[#good + 1] = theme end
+    end
+    local function Better(a, b)
+        if a.worth ~= b.worth then return a.worth > b.worth end
+        if a.cat ~= b.cat then return a.cat < b.cat end
+        return a.value < b.value
+    end
+    table.sort(good, Better)
+    local list, rest, kinds = {}, {}, {}
+    for _, theme in ipairs(good) do
+        kinds[theme.kind] = (kinds[theme.kind] or 0) + 1
+        table.insert(kinds[theme.kind] <= THEMES_PER_KIND and list or rest, theme)
+    end
+    for _, theme in ipairs(rest) do
+        if #list < THEMES_SHOWN then list[#list + 1] = theme end
+    end
+    table.sort(list, Better)
+    return list
 end
+
+-- How many different cards you own with each colour in their cost, and in all
+local function ColorCounts()
+    local pool, counts = OwnedCards(), { W = 0, U = 0, B = 0, R = 0, G = 0 }
+    for _, c in ipairs(pool) do
+        for col in pairs(c.pips) do counts[col] = counts[col] + 1 end
+    end
+    return counts, #pool
+end
+
+local notice   -- the wizard's line about the last click
 
 -- =========================================================================
 -- THE WIZARD
--- Covers the card pool, leaving the deck list in view, so you can build again and again and
--- watch the deck change. The steps can be taken in any order, and Build Deck works from all.
+-- The steps can be taken in any order, and Build Deck works from all.
 -- =========================================================================
 local UI = DB.UI
 local STYLE, Keyword = UI.STYLE, DB.Keyword
@@ -703,7 +719,7 @@ do
 
     local title = W:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", PAD, -20)
-    Loc:Bind(title, "smart.button")
+    Loc:Bind(title, "smart.title")
 end
 
 -- -------------------------------------------------------------------------
@@ -748,8 +764,10 @@ local function OwnedValues(cat)
         end
     else
         for _, c in ipairs(owned) do
-            local v = c.card[VALUE_FIELD[cat]]
-            if v and MATCH[cat](c.card, v, c.group) then Add(v, c) end
+            local values = cat == "factions" and TTS:CardFactions(c.card) or { c.card[VALUE_FIELD[cat]] }
+            for _, v in ipairs(values) do
+                if MATCH[cat](c.card, v, c.group) then Add(v, c) end
+            end
         end
         -- In the order the player reads them
         local names = {}
@@ -951,11 +969,14 @@ resetBtn:SetScript("OnClick", function()
     GoTo(1)
 end)
 
+local simpleBtn = UI.CreatePanelButton(W, 110, 24, "wiz.simple")
+simpleBtn:SetPoint("LEFT", resetBtn, "RIGHT", 6, 0)
+simpleBtn:SetScript("OnClick", function() TTS.DeckWizard:Show() end)   -- (which closes this one)
+
 local buildBtn = UI.CreatePanelButton(W, 140, 24, "smart.build")
-Loc:Unbind(buildBtn)   -- W:Refresh sets it
 buildBtn:SetPoint("BOTTOMRIGHT", -PAD, 18)
 buildBtn.tooltipTitle, buildBtn.tooltipText = "smart.build", "smart.build.desc"
-buildBtn:SetScript("OnClick", function() TTS:SmartBuild(TTS_ActiveDeckIndex) end)
+buildBtn:SetScript("OnClick", function() TTS.DeckWizard:Preview(prefs, true) end)
 
 local nextBtn = UI.CreatePanelButton(W, 90, 24, "smart.next")
 nextBtn:SetPoint("RIGHT", buildBtn, "LEFT", -16, 0)
@@ -1029,10 +1050,7 @@ function W:Refresh()
     pageText:SetShown(paged)
     pageText:SetText(self.page .. " / " .. self.pages)
 
-    local slot = TTS_ActiveDeckIndex
-    local again = IsUntouched(slot) and lastBuilt[slot].key == PrefsKey()
-    status:SetText(notice or L("smart.target", TTS_SavedDecks[slot].name))
-    buildBtn:SetText(L(again and "smart.buildAgain" or "smart.build"))
+    status:SetText(notice or "")
     backBtn:SetEnabled(self.step > 1)
     nextBtn:SetEnabled(self.step < #STEPS)
 end
@@ -1045,15 +1063,9 @@ W:SetScript("OnShow", function(self)
 end)
 DB:HookScript("OnHide", function() W:Hide() end)
 
--- The deck changed, or another one was opened
-if hooksecurefunc then
-    hooksecurefunc(DB, "RefreshDeck", function()
-        if not W:IsShown() then return end
-        if not IsUntouched(TTS_ActiveDeckIndex) then notice = nil end
-        W:Refresh()
-    end)
-end
-
-function TTS:ToggleSmartWizard()
-    W:SetShown(not W:IsShown())
-end
+-- For the simple wizard (UI\DeckWizard.lua)
+TTS.SmartDeck = {
+    COLORS = COLORS, SPHERE_RGB = SPHERE_RGB,
+    NewJob = NewJob, SuggestThemes = SuggestThemes, ColorCounts = ColorCounts,
+    ValueName = ValueName, ValueText = ValueText,
+}

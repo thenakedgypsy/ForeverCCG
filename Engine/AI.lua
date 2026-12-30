@@ -66,7 +66,7 @@ local function Name(perm) local c = Card(perm.id); return c and TTS:CardName(c) 
 local KEYWORD_VALUE = {
     flying = 1.5, unblockable = 1.5, deathtouch = 1.5, firstStrike = 1, lifelink = 1, hexproof = 1,
     trample = 0.5, vigilance = 0.5, haste = 0.5, reach = 0.5, bulwark = 1, support = 0.5, shielded = 1,
-    fireShield = 1, sunder = 1,
+    fireShield = 1, sunder = 1, truesight = 0.5,
 }
 
 -- How much a creature is worth to its controller, as it stands on the battlefield
@@ -412,7 +412,9 @@ end
 -- Can this blocker legally block this attacker?
 function E:AICanBlock(atk, atkRemote, blk, blkRemote, extra)
     if not IsCreature(blk) or blk.tapped then return false end
-    if HasKw(self, atk, atkRemote, "unblockable", extra) then return false end
+    if HasKw(self, atk, atkRemote, "unblockable", extra) and not self:HasKeyword(blk, blkRemote, "truesight") then
+        return false
+    end
     if HasKw(self, atk, atkRemote, "flying", extra)
         and not (self:HasKeyword(blk, blkRemote, "flying") or self:HasKeyword(blk, blkRemote, "reach")) then
         return false
@@ -575,6 +577,8 @@ function E:AIDeclareAttack(indices)
     self:SetPhase("COMBAT_BLOCK")
     self:Log(L("log.aiDeclaredAttackers"), "SYSTEM")
     self:RefreshUI()
+    -- The player's Trap, if one answers the attack; none left attacking means no combat
+    if not self:TriggerAttackTraps(false) then return not self.inMatch end
     self:AutoPassBlocksSoon()
     return true
 end
@@ -990,6 +994,9 @@ function E:AIScoreEffect(eff, tgt, card, profile)
             total = total + best
         elseif op.op == "mana" then
             total = total + RitualValue(self, op, card)
+        elseif op.op == "destroyTraps" then
+            -- Each of the player's Traps gone is worth about a card
+            total = total + math.min(op.n or self.MAX_TRAPS, #self:TrapsOf(false)) * 2
         elseif op.op == "raze" then
             -- A Settlement gone: worth about a good denizen to its side
             local side = op.side or "enemy"
@@ -1190,6 +1197,12 @@ function E:AIChooseAction(profile, phase, skip)
             elseif c.type == "Settlement" then
                 local s = SettlementCardValue(self, c)
                 if s then Consider({ kind = "settlement", handIdx = i, card = c, cost = cost, score = s }) end
+            elseif c.type == "Trap" then
+                -- Set whenever there is mana and room: worth a little less than a denizen of
+                -- its cost, so the board comes first
+                if profile.spells and not self:TrapProblem(id, true) then
+                    Consider({ kind = "trap", handIdx = i, card = c, cost = cost, score = 1 + (c.cmc or 0) * 0.7 })
+                end
             elseif c.effect and profile.spells then
                 local tgt, s = ScoreSpell(self, c, profile, phase)
                 if s and s > 0.5 then
@@ -1240,7 +1253,14 @@ function E:AIExecute(a)
         else
             self:Log(L("log.aiCastCost", self.opponent, TTS:CardName(a.card), a.card.cost or "0"), "ACTION")
         end
-        self:PutCreatureOntoBattlefield(cardId, true)
+        local perm = self:PutCreatureOntoBattlefield(cardId, true)
+        if self.inMatch then self:TrapRemoteDenizen(perm) end   -- the player's Traps
+        return true
+    elseif a.kind == "trap" then
+        if self.remoteState.hand[a.handIdx] ~= a.card.id or not self:PayMana(a.cost, true) then return false end
+        local cardId = table.remove(self.remoteState.hand, a.handIdx)
+        self.remoteState.handCount = #self.remoteState.hand
+        self:RemoteTrapSet(cardId)   -- (which one isn't logged)
         return true
     elseif a.kind == "settlement" then
         if self.remoteState.hand[a.handIdx] ~= a.card.id or not self:PayMana(a.cost, true) then return false end
@@ -1262,7 +1282,11 @@ function E:AIExecute(a)
         self:NoteCardPlayed(cardId, true)
         self:Log(L("log.aiCast", self.opponent, TTS:CardName(a.card), TargetText(self, a.tgt)), "ACTION")
         self:CallDisplay("PlaySpellCastSound", a.card)
-        self:ResolveSpell(a.card, a.tgt, true)
+        if self:TrapRemoteSpell(a.card, a.tgt) then
+            self:CallDisplay("ShowRemoteSpell", cardId, a.tgt)   -- (countered: it never resolves)
+        else
+            self:ResolveSpell(a.card, a.tgt, true)
+        end
         return true
     elseif a.kind == "ability" then
         if a.tgt and a.tgt.kind == "CREATURE" and not select(2, self:FindPerm(a.tgt.perm)) then return false end

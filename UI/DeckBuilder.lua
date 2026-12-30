@@ -15,11 +15,7 @@ local Loc = TTS.Locale
 -- rules text), CHART (mana curve and colour bars)
 local LAYOUT, RULES, CHART = {}, {}, {}
 
--- =========================================================================
--- DECK SLOTS (up to 3 saved decks, switchable from the Deckbuilder)
--- =========================================================================
-TTS.MAX_DECK_SLOTS = 3
-
+-- (The saved decks themselves, as many as the player likes: UI\DeckMenu.lua)
 -- Maximum number of spells (non-Prayer, non-Creature, non-Gear cards) allowed in a deck
 TTS.MAX_DECK_SPELLS = 12
 -- Maximum number of Gear Cards (Cards\Gear.lua) allowed in a deck
@@ -30,7 +26,8 @@ TTS.MAX_DECK_SETTLEMENTS = 4
 -- =========================================================================
 -- CLASS SPELL UNLOCKS (by character level)
 -- One spell per class unlocks at level 5 and every 5 levels after (5, 10, 15 ... 60), so all
--- 12 spells of every class are available by level 60. Each tier is picked so the nine new
+-- 12 spells of every class are available by level 60 (1.7's Traps and Trap-destroying spells come on top of
+-- those, between levels 25 and 40). Each tier is picked so the nine new
 -- spells cover all five spheres as evenly as the card pool allows. (Until 1.1 it was every 6
 -- levels for 10 spells: floor(level / 5) is never less than floor(level / 6), so nobody lost
 -- a spell when it changed.) Tiers 11 and 12 are removal and board wipes.
@@ -49,12 +46,15 @@ TTS.SPELL_UNLOCK_TIER = {
     WAR01 = 4, PAL06 = 4, HUN02 = 4, ROG06 = 4, PRI05 = 4, SHA03 = 4, MAG10 = 4, WLK02 = 4, DRU08 = 4,
     -- Level 25
     WAR08 = 5, PAL01 = 5, HUN05 = 5, ROG07 = 5, PRI08 = 5, SHA04 = 5, MAG01 = 5, WLK01 = 5, DRU06 = 5,
+    HUN13 = 5, DRU13 = 5, PRI13 = 5, MAG13 = 5, ROG14 = 5,
     -- Level 30
     WAR06 = 6, PAL07 = 6, HUN07 = 6, ROG05 = 6, PRI03 = 6, SHA01 = 6, MAG05 = 6, WLK06 = 6, DRU07 = 6,
     -- Level 35
     WAR03 = 7, PAL05 = 7, HUN06 = 7, ROG02 = 7, PRI06 = 7, SHA08 = 7, MAG03 = 7, WLK04 = 7, DRU05 = 7,
+    ROG13 = 7, PAL13 = 7,
     -- Level 40
     WAR05 = 8, PAL08 = 8, HUN03 = 8, ROG08 = 8, PRI10 = 8, SHA06 = 8, MAG06 = 8, WLK08 = 8, DRU01 = 8,
+    HUN14 = 8, WAR13 = 8, WLK13 = 8,
     -- Level 45
     WAR09 = 9, PAL10 = 9, HUN04 = 9, ROG10 = 9, PRI04 = 9, SHA05 = 9, MAG04 = 9, WLK05 = 9, DRU10 = 9,
     -- Level 50
@@ -94,27 +94,6 @@ function TTS:IsSpellUnlocked(cardId)
     local level = TTS:GetSpellUnlockLevel(cardId)
     if not level then return true end
     return TTS:HighestLevel() >= level
-end
-
-local function DefaultDeckName(i)
-    return (i == 1) and L("deck.defaultName") or L("deck.numbered", i)
-end
-
-function TTS:EnsureDeckSlots()
-    TTS_SavedDecks = TTS_SavedDecks or {}
-    for i = 1, TTS.MAX_DECK_SLOTS do
-        local deck = TTS_SavedDecks[i]
-        if type(deck) ~= "table" then
-            TTS_SavedDecks[i] = { name = DefaultDeckName(i), cards = {} }
-        else
-            deck.cards = deck.cards or {}
-            deck.name = deck.name or DefaultDeckName(i)
-        end
-    end
-    TTS_ActiveDeckIndex = tonumber(TTS_ActiveDeckIndex) or 1
-    if TTS_ActiveDeckIndex < 1 or TTS_ActiveDeckIndex > TTS.MAX_DECK_SLOTS then
-        TTS_ActiveDeckIndex = 1
-    end
 end
 
 -- =========================================================================
@@ -266,7 +245,7 @@ local function CreateFlatButton(parent, w, h, text)
     return b
 end
 
--- Classic red panel button (actions and deck tabs)
+-- Classic red panel button (actions)
 local function CreatePanelButton(parent, w, h, text)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(w, h)
@@ -446,7 +425,7 @@ Skin(deckPanel, STYLE.panelBg, STYLE.panelBorder)
 -- =========================================================================
 local onlyUnlocked = true   -- locked cards are never shown in the card pool
 local colorOn = { W = true, U = true, B = true, R = true, G = true }
-local typeOn  = { Prayer = true, Creature = true, Spell = true, Gear = true, Settlement = true }
+local typeOn  = { Prayer = true, Creature = true, Spell = true, Trap = true, Gear = true, Settlement = true }
 local classFilter = nil      -- nil = all classes; otherwise only spells of this class are shown
 local zoneFilter = nil       -- nil = all zones; otherwise only creatures from this zone are shown
 local factionFilter = nil    -- nil = all factions; otherwise only creatures of this faction are shown
@@ -503,12 +482,24 @@ local function GetTypeGroup(card)
     if card.type == "Creature" then return "Creature" end
     if card.type == "Settlement" then return "Settlement" end
     if card.subType == "Gear" then return "Gear" end
+    if card.type == "Trap" then return "Trap" end
     return "Spell"
 end
 
 -- The most cards of a type group a deck may hold (nil = no cap of its own)
 local GROUP_CAP = { Spell = function() return TTS.MAX_DECK_SPELLS end, Gear = function() return TTS.MAX_DECK_GEAR end,
     Settlement = function() return TTS.MAX_DECK_SETTLEMENTS end }
+-- Traps have a group (filter, deck list) of their own but share the spells' cap: the group
+-- whose cap a group counts towards, and how many of a deck's cards do
+function GROUP_CAP.Of(group) return group == "Trap" and "Spell" or group end
+function GROUP_CAP.Count(cards, capGroup)
+    local n = 0
+    for id, qty in pairs(cards or {}) do
+        local c = TTS.Cards[id]
+        if c and GROUP_CAP.Of(GetTypeGroup(c)) == capGroup then n = n + qty end
+    end
+    return n
+end
 local GROUP_CAP_MSG = { Spell = "db.maxSpells", Gear = "db.maxGear", Settlement = "db.maxSettlements" }
 
 -- Copies of a card the deck may hold (nil = unlimited, used for Prayers)
@@ -528,10 +519,10 @@ local function CardPassesFilters(cardId, card)
     if not typeOn[group] then return false end
     if CardColor(card) and colorOn[CardColor(card)] == false then return false end
     if onlyUnlocked and not IsCardUnlocked(cardId, card) then return false end
-    if classFilter and GetTypeGroup(card) == "Spell" and card.class ~= classFilter then return false end
+    if classFilter and GROUP_CAP.Of(GetTypeGroup(card)) == "Spell" and card.class ~= classFilter then return false end
     -- A zone shows its denizens and its Gear
     if zoneFilter and (GetTypeGroup(card) == "Creature" or card.subType == "Gear") and card.zone ~= zoneFilter then return false end
-    if factionFilter and GetTypeGroup(card) == "Creature" and card.faction ~= factionFilter then return false end
+    if factionFilter and GetTypeGroup(card) == "Creature" and not TTS:CardHasFaction(card, factionFilter) then return false end
     if creatureTypeFilter and GetTypeGroup(card) == "Creature" and card.creatureType ~= creatureTypeFilter then return false end
     if Keyword.value and not Keyword.Has(card, Keyword.value) then return false end
     if searchText ~= "" then
@@ -557,7 +548,7 @@ local function IndexOf(list)
 end
 local CLASS_RANK  = IndexOf(CLASS_ORDER)
 local SPHERE_RANK = IndexOf(SPHERE_ORDER)
-local TYPE_RANK   = { Creature = 1, Spell = 2, Settlement = 2.5, Gear = 3, Prayer = 4 }
+local TYPE_RANK   = { Creature = 1, Spell = 2, Trap = 2.2, Settlement = 2.5, Gear = 3, Prayer = 4 }
 
 local SORT_ORDER = { "COST", "COLOR", "TYPE", "CLASS", "FACTION", "ZONE", "CREATURETYPE" }
 -- Shown as db.sort.<mode>
@@ -579,7 +570,12 @@ local SORT_KEY = {
         return 2, 0, nil
     end,
     FACTION = function(card)
-        if card.faction then local s = Loc:Term("faction", card.faction); return 1, s, s end
+        -- Sorted by its main faction, labelled with all of them
+        if card.faction then
+            local names = {}
+            for i, f in ipairs(TTS:CardFactions(card)) do names[i] = Loc:Term("faction", f) end
+            return 1, names[1], table.concat(names, " / ")
+        end
         return 2, "", nil
     end,
     -- Zone creatures (A-Z by zone), then class spells (by class), then everything else
@@ -664,10 +660,11 @@ end
 local function BuildFieldList(field)
     local present, list = {}, {}
     for _, card in pairs(TTS.Cards or {}) do
-        local v = card[field]
-        if v and not present[v] then
-            present[v] = true
-            table.insert(list, v)
+        for _, v in ipairs(field == "faction" and TTS:CardFactions(card) or { card[field] }) do
+            if not present[v] then
+                present[v] = true
+                table.insert(list, v)
+            end
         end
     end
     -- In the order the player reads them (translated values sort differently)
@@ -756,18 +753,11 @@ local function CheckAdd(cardId, card, deck)
         return L("db.maxDeck")
     end
 
-    -- Spell cap (TTS.MAX_DECK_SPELLS), Gear cap (TTS.MAX_DECK_GEAR) and Settlement cap (TTS.MAX_DECK_SETTLEMENTS)
-    local group = GetTypeGroup(card)
+    -- Spell cap (TTS.MAX_DECK_SPELLS, Traps included), Gear cap (TTS.MAX_DECK_GEAR) and Settlement cap (TTS.MAX_DECK_SETTLEMENTS)
+    local group = GROUP_CAP.Of(GetTypeGroup(card))
     if GROUP_CAP[group] then
-        local inGroup = 0
-        for id, qty in pairs(cards) do
-            local c = TTS.Cards[id]
-            if c and GetTypeGroup(c) == group then
-                inGroup = inGroup + qty
-            end
-        end
         local cap = GROUP_CAP[group]()
-        if inGroup >= cap then
+        if GROUP_CAP.Count(cards, group) >= cap then
             return L(GROUP_CAP_MSG[group], cap)
         end
     end
@@ -1315,7 +1305,7 @@ end
 
 -- Search box
 local searchBox = CreateFrame("EditBox", nil, poolPanel)
-searchBox:SetSize(110, 24)   -- (narrow, so the five type toggles beside it show their whole labels)
+searchBox:SetSize(90, 24)   -- (narrow, so the six type toggles beside it show their whole labels)
 searchBox:SetPoint("TOPLEFT", poolPanel, "TOPLEFT", 10, -10)
 Skin(searchBox, STYLE.controlBg, STYLE.controlBorder, "control")
 searchBox:SetFontObject(ChatFontNormal)
@@ -1367,13 +1357,14 @@ searchBox:SetScript("OnEditFocusLost", UpdateSearchVisuals)
 searchBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 searchBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 
--- Card type toggles, between the search box (ending at x = 120) and the sphere toggles
+-- Card type toggles, between the search box (ending at x = 100) and the sphere toggles
 -- (from x = 454): each as wide as its label, so a long one ("Settlements", or a translation)
 -- is never cut short. Laid out again as the window opens (TYPE_DEFS.Layout), in case the
 -- language changed.
 local TYPE_DEFS = {
     { key = "Creature", label = "db.creatures" },
     { key = "Spell",    label = "db.spells" },
+    { key = "Trap",     label = "db.traps" },
     { key = "Settlement", label = "db.settlements" },
     { key = "Gear",     label = "db.gear" },
     { key = "Prayer",   label = "db.prayers" },
@@ -1388,14 +1379,15 @@ end
 function TYPE_DEFS.Layout()
     -- Each toggle needs its label's width; whatever room is left before the sphere toggles is
     -- shared out equally, so the row is filled with no gap at its end
-    local left, right, gap = 124, 450, 4
+    local left, right, gap = 104, 450, 4
     local widths, total = {}, 0
     for i, def in ipairs(TYPE_DEFS) do
         widths[i] = math.max(34, math.ceil(def.button.label:GetStringWidth() or 0) + 10)
         total = total + widths[i]
     end
     local spare = (right - left) - total - gap * (#TYPE_DEFS - 1)
-    local extra = spare > 0 and math.floor(spare / #TYPE_DEFS) or 0
+    -- (labels too long for the row, in some languages: every toggle gives up the same share)
+    local extra = math.floor(spare / #TYPE_DEFS)
     local x = left
     for i, def in ipairs(TYPE_DEFS) do
         local b = def.button
@@ -1878,111 +1870,155 @@ local function UpdateCollectionProgress()
 end
 
 -- =========================================================================
--- DECK TABS (rename with right-click)
+-- DECK ROW: the deck being edited, a dropdown of all of them with "New Deck" under the list
+-- (UI\DeckMenu.lua), and the buttons to rename and delete it
 -- =========================================================================
-local deckTabs = {}
+do
+    -- Before the deck being edited changes
+    local function LeaveDeck()
+        CardTooltip_OnLeave()
+        TT:Hide()
+    end
 
-local function UpdateDeckTabs()
-    for i, tab in ipairs(deckTabs) do
-        local deck = TTS_SavedDecks and TTS_SavedDecks[i]
-        local count = 0
-        if deck and deck.cards then
-            for _, qty in pairs(deck.cards) do count = count + qty end
-        end
-        local name = (deck and deck.name) or DefaultDeckName(i)
-        tab.countText:SetText(count)
-        if i == TTS_ActiveDeckIndex then
-            tab:LockHighlight()
-            tab.label:SetText(GOLD .. name .. "|r")
+    local BTN_W, GAP = 74, 4
+    local dd = CreateFlatButton(deckPanel, LAYOUT.LIST_W - 2 * (BTN_W + GAP), 26, "")
+    dd:SetPoint("TOPLEFT", deckPanel, "TOPLEFT", 10, -10)
+    -- UpdateDeckRow owns the label; a bound "" would blank it once the language loads
+    Loc:Unbind(dd.label)
+    local arrow = dd:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+    arrow:SetSize(12, 12)
+    arrow:SetPoint("RIGHT", -6, -3)
+    local count = dd:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    count:SetPoint("RIGHT", -22, 0)
+    dd.label:ClearAllPoints()
+    dd.label:SetPoint("LEFT", 9, 0)
+    dd.label:SetPoint("RIGHT", count, "LEFT", -4, 0)
+    dd.label:SetJustifyH("LEFT")
+    dd.tooltipTitle, dd.tooltipText = "db.decks", "db.decks.desc"
+    D.deckDropdown = dd
+
+    function D:UpdateDeckRow()
+        local deck = GetActiveDeck()
+        dd.label:SetText(GOLD .. deck.name .. "|r")
+        local cards = TTS:DeckCardCount(deck)
+        count:SetText(cards)
+        -- (deleting the only deck leaves an empty one, so an empty only one has nothing to delete)
+        SetButtonEnabled(dd.deleteBtn, #TTS_SavedDecks > 1 or cards > 0)
+    end
+
+    function D:RenameDeck(i)
+        local deck = TTS_SavedDecks[i]
+        if deck then TTS.Dialog:Popup("TTS_RENAME_DECK", nil, nil, deck) end
+    end
+
+    -- A new, empty deck: opened, and its name asked for
+    function D:NewDeck()
+        LeaveDeck()
+        TTS_ActiveDeckIndex = TTS:AddDeck()
+        D:RefreshDeck()
+        D:RenameDeck(TTS_ActiveDeckIndex)
+    end
+
+    local function Delete(deck)
+        local i = TTS:DeckIndex(deck)
+        if not i or D.BreaksLastPlayableDeck(deck, 0) then return end
+        LeaveDeck()
+        local name = deck.name
+        TTS.Dialog:HidePopup("TTS_RENAME_DECK")
+        TTS:DeleteDeck(i)
+        DEFAULT_CHAT_FRAME:AddMessage(L("db.deletedDeck", name))
+        D:RefreshDeck()
+    end
+
+    -- Asks first, unless the deck is empty
+    function D:ConfirmDeleteDeck(i)
+        local deck = TTS_SavedDecks[i]
+        if not deck or D.BreaksLastPlayableDeck(deck, 0) then return end
+        local n = TTS:DeckCardCount(deck)
+        if n == 0 then
+            Delete(deck)
         else
-            tab:UnlockHighlight()
-            tab.label:SetText("|cFFBBBBBB" .. name .. "|r")
+            TTS.Dialog:Popup("TTS_DELETE_DECK", L("db.deleteDeckConfirm", deck.name, n), nil, deck)
         end
     end
-end
 
-local pendingRenameIndex = nil
+    -- (The addon's own dialog: UI\Dialog.lua)
+    TTS.Dialog:Register("TTS_DELETE_DECK", {
+        text = "%s",
+        button1 = YES or "Yes",
+        button2 = NO or "No",
+        OnAccept = function(_, deck) if deck and D:IsShown() then Delete(deck) end end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+    })
 
-local function ApplyDeckRename(index, text)
-    TTS:EnsureDeckSlots()
-    local deck = index and TTS_SavedDecks[index]
-    if not deck then return end
-    text = tostring(text or ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
-    deck.name = (text ~= "") and text or DefaultDeckName(index)
-    UpdateDeckTabs()
-end
+    local function ApplyRename(deck, text)
+        local i = deck and TTS:DeckIndex(deck)
+        if not i then return end   -- deleted meanwhile
+        text = tostring(text or ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if text ~= "" then deck.name = text end
+        D:UpdateDeckRow()
+    end
 
--- (The addon's own dialog: UI\Dialog.lua)
-TTS.Dialog:Register("TTS_RENAME_DECK", {
-    text = L("db.renameDeck"),
-    button1 = ACCEPT or "Accept",
-    button2 = CANCEL or "Cancel",
-    hasEditBox = true,
-    maxLetters = 24,
-    OnShow = function(self)
-        local eb = self.editBox or self.EditBox
-        local deck = TTS_SavedDecks and pendingRenameIndex and TTS_SavedDecks[pendingRenameIndex]
-        if eb then
-            eb:SetText((deck and deck.name) or "")
-            eb:SetFocus()
-            eb:HighlightText()
-        end
-    end,
-    OnAccept = function(self)
-        local eb = self.editBox or self.EditBox
-        if eb then ApplyDeckRename(pendingRenameIndex, eb:GetText()) end
-    end,
-    EditBoxOnEnterPressed = function(self)
-        ApplyDeckRename(pendingRenameIndex, self:GetText())
-        self:GetParent():Hide()
-    end,
-    EditBoxOnEscapePressed = function(self)
-        self:GetParent():Hide()
-    end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-})
-Loc:OnReady(function() StaticPopupDialogs["TTS_RENAME_DECK"].text = L("db.renameDeck") end)
+    TTS.Dialog:Register("TTS_RENAME_DECK", {
+        text = L("db.renameDeck"),
+        button1 = ACCEPT or "Accept",
+        button2 = CANCEL or "Cancel",
+        hasEditBox = true,
+        maxLetters = 24,
+        OnShow = function(self)
+            local eb = self.editBox or self.EditBox
+            if eb then
+                eb:SetText((self.data and self.data.name) or "")
+                eb:SetFocus()
+                eb:HighlightText()
+            end
+        end,
+        OnAccept = function(self, deck)
+            local eb = self.editBox or self.EditBox
+            if eb then ApplyRename(deck, eb:GetText()) end
+        end,
+        EditBoxOnEnterPressed = function(self, deck)
+            ApplyRename(deck, self:GetText())
+            self:GetParent():Hide()
+        end,
+        EditBoxOnEscapePressed = function(self)
+            self:GetParent():Hide()
+        end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+    })
+    Loc:OnReady(function() StaticPopupDialogs["TTS_RENAME_DECK"].text = L("db.renameDeck") end)
 
-LAYOUT.TAB_W = math.floor((LAYOUT.LIST_W - (TTS.MAX_DECK_SLOTS - 1) * 7) / TTS.MAX_DECK_SLOTS)
+    TTS.DeckMenu:Attach(dd, {
+        ticked = true,
+        hint = "db.deckRow.desc",
+        onPick = function(i)
+            if TTS:TryLinkDeck(i) then return end   -- (UI\DeckViewer.lua)
+            if TTS_ActiveDeckIndex == i then return end
+            LeaveDeck()
+            TTS_ActiveDeckIndex = i
+            D:RefreshDeck()
+            DEFAULT_CHAT_FRAME:AddMessage(L("db.loadedDeck", TTS_SavedDecks[i].name))
+        end,
+        onNew = function() D:NewDeck() end,
+        onRename = function(i) D:RenameDeck(i) end,
+        onDelete = function(i) D:ConfirmDeleteDeck(i) end,
+    })
 
-for i = 1, TTS.MAX_DECK_SLOTS do
-    local tab = CreatePanelButton(deckPanel, LAYOUT.TAB_W, 26, "")
-    tab:SetPoint("TOPLEFT", deckPanel, "TOPLEFT", 10 + (i - 1) * (LAYOUT.TAB_W + 7), -10)
-
-    tab.countText = tab:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    tab.countText:SetPoint("RIGHT", -7, 0)
-
-    -- Own name text: the button template re-anchors its built-in text when pressed
-    tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    tab.label:SetPoint("LEFT", 9, 0)
-    tab.label:SetPoint("RIGHT", tab.countText, "LEFT", -4, 0)
-    tab.label:SetJustifyH("LEFT")
-    tab.label:SetWordWrap(false)
-
-    tab.tooltipTitle = function() return L("db.deckSlot", i) end
-    tab.tooltipText = "db.deckSlot.desc"
-
-    tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    tab:SetScript("OnClick", function(_, button)
-        TTS:EnsureDeckSlots()
-        if button == "RightButton" then
-            CloseMenus()
-            TT:Hide()
-            pendingRenameIndex = i
-            TTS.Dialog:Popup("TTS_RENAME_DECK")
-            return
-        end
-        if TTS:TryLinkDeck(i) then return end   -- (UI\DeckViewer.lua)
-        if TTS_ActiveDeckIndex == i then return end
-        TTS_ActiveDeckIndex = i
-        CardTooltip_OnLeave()
-        D:RefreshDeck()
-        DEFAULT_CHAT_FRAME:AddMessage(L("db.loadedDeck", TTS_SavedDecks[i].name))
-    end)
-    deckTabs[i] = tab
+    local deleteBtn = CreatePanelButton(deckPanel, BTN_W, 26, "db.delete")
+    deleteBtn:SetPoint("TOPRIGHT", deckPanel, "TOPRIGHT", -10, -10)
+    deleteBtn.tooltipTitle = "db.deleteDeck"
+    deleteBtn:SetScript("OnClick", function() D:ConfirmDeleteDeck(TTS_ActiveDeckIndex) end)
+    dd.deleteBtn = deleteBtn
+    local renameBtn = CreatePanelButton(deckPanel, BTN_W, 26, "db.rename")
+    renameBtn:SetPoint("RIGHT", deleteBtn, "LEFT", -GAP, 0)
+    renameBtn:SetScript("OnClick", function() D:RenameDeck(TTS_ActiveDeckIndex) end)
 end
 
 -- =========================================================================
@@ -2085,8 +2121,9 @@ local deckEmptyText = listArea:CreateFontString(nil, "OVERLAY", "GameFontDisable
 deckEmptyText:SetPoint("CENTER", 0, 20)
 deckEmptyText:SetWidth(LAYOUT.LIST_W - 40)
 Loc:Bind(deckEmptyText, "db.deckEmpty")
+D.deckEmptyText = deckEmptyText   -- (UI\DeckWizard.lua puts a button under it)
 
-local GROUP_ORDER = { "Creature", "Spell", "Settlement", "Gear", "Prayer" }
+local GROUP_ORDER = { "Creature", "Spell", "Trap", "Settlement", "Gear", "Prayer" }
 -- Deck list group headers: db.group.<group>
 local GROUP_LABEL = setmetatable({}, { __index = function(_, group) return L("db.group." .. group) end })
 
@@ -2164,7 +2201,8 @@ local function GetDeckRow(i)
     return r
 end
 
-local function SetupHeaderRow(r, group, count)
+-- sharing: cards of other groups that count towards the same cap (Traps, for the spells)
+local function SetupHeaderRow(r, group, count, sharing)
     r.cardId = nil
     r:EnableMouse(false)
     for _, s in ipairs(r.stripes) do s:Hide() end
@@ -2173,8 +2211,8 @@ local function SetupHeaderRow(r, group, count)
     r.name:Hide()
     r.header:SetText(GROUP_LABEL[group])
     r.header:Show()
-    if GROUP_CAP[group] then
-        local cap = GROUP_CAP[group]()
+    if GROUP_CAP[GROUP_CAP.Of(group)] then
+        local cap = GROUP_CAP[GROUP_CAP.Of(group)]() - (sharing or 0)
         local color = (count >= cap) and GOLD or ""
         r.headerCount:SetText(color .. count .. " / " .. cap .. ((color ~= "") and "|r" or ""))
     else
@@ -2294,8 +2332,8 @@ end
 function D:RefreshDeck()
     local deck = GetActiveDeck()
 
-    local groups = { Creature = {}, Spell = {}, Settlement = {}, Gear = {}, Prayer = {} }
-    local groupTotals = { Creature = 0, Spell = 0, Settlement = 0, Gear = 0, Prayer = 0 }
+    local groups = { Creature = {}, Spell = {}, Trap = {}, Settlement = {}, Gear = {}, Prayer = {} }
+    local groupTotals = { Creature = 0, Spell = 0, Trap = 0, Settlement = 0, Gear = 0, Prayer = 0 }
     local totalCards = 0
     if deck and deck.cards then
         for id, count in pairs(deck.cards) do
@@ -2342,7 +2380,7 @@ function D:RefreshDeck()
         r:SetSize(colW, rowH)
         r:SetPoint("TOPLEFT", listArea, "TOPLEFT", col * (colW + LAYOUT.COL_GAP), -idx * rowH)
         if e.header then
-            SetupHeaderRow(r, e.header, e.count)
+            SetupHeaderRow(r, e.header, e.count, GROUP_CAP.Count(deck.cards, GROUP_CAP.Of(e.header)) - e.count)
         else
             SetupCardRow(r, e.id, TTS.Cards[e.id], e.count)
         end
@@ -2367,7 +2405,7 @@ function D:RefreshDeck()
     SetButtonEnabled(clearBtn, totalCards > 0)
 
     D:UpdateDeckStats(deck)
-    UpdateDeckTabs()
+    D:UpdateDeckRow()
 
     -- Copy pips and availability on the visible pool tiles
     for _, t in ipairs(tiles) do
@@ -2437,7 +2475,7 @@ TTS.Dialog:Register("TTS_CLEAR_DECK", {
     text = "%s",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    -- Still the deck that was asked about (the player may have switched tabs meanwhile)
+    -- Still the deck that was asked about (the player may have switched decks meanwhile)
     OnAccept = function(_, deck) if deck and deck == GetActiveDeck() then D:ClearDeck() end end,
     timeout = 0,
     whileDead = true,
@@ -2562,6 +2600,7 @@ D:SetScript("OnHide", function()
     CloseMenus()
     searchBox:ClearFocus()
     TTS.Dialog:HidePopup("TTS_RENAME_DECK")
+    TTS.Dialog:HidePopup("TTS_DELETE_DECK")
     -- Models may not survive the window being hidden, so force a reload next time
     for _, t in ipairs(tiles) do t.paintedId = nil end
     -- New cards have been seen: no longer marked new (not when the hero card's choice

@@ -74,7 +74,7 @@ end
 -- (read through TT:Def).
 -- =========================================================================
 TT.KEYWORD_ORDER = {
-    "flying", "reach", "haste", "vigilance", "firstStrike", "deathtouch",
+    "flying", "reach", "truesight", "haste", "vigilance", "firstStrike", "deathtouch",
     "lifelink", "trample", "hexproof", "shielded", "defender", "unblockable", "bulwark", "support",
     "enrage", "blink", "chainPull", "fireShield", "sunder",
     "kinsmanship", "unique", "deplete", "workshop",
@@ -83,6 +83,7 @@ TT.KEYWORD_ORDER = {
 TT.KEYWORDS = {
     flying      = { name = "Airborne",      text = "Can only be blocked by denizens with Airborne or Ranged." },
     reach       = { name = "Ranged",      text = "Can block denizens with Airborne." },
+    truesight   = { name = "Truesight",   text = "Can block denizens with Stealth." },
     haste       = { name = "Charge",         text = "No Rez Sickness: it can attack and use {T} abilities the turn it enters the battlefield." },
     vigilance   = { name = "Vigilant",      text = "Attacking doesn't Exhaust this denizen, so it is still ready to block on your opponent's turn." },
     firstStrike = { name = "Ambush", text = "Deals its combat damage before denizens without Ambush. If that damage is lethal, the other denizen dies before it can strike back." },
@@ -92,7 +93,7 @@ TT.KEYWORDS = {
     hexproof    = { name = "Anti-Magic",        text = "Can't be the target of your opponent's spells or abilities." },
     shielded    = { name = "Absorb",      text = "The next instance of damage this denizen would take is negated, and it loses Absorb." },
     defender    = { name = "Protection",       text = "Can't attack. It can still block." },
-    unblockable = { name = "Stealth",     text = "Can't be blocked." },
+    unblockable = { name = "Stealth",     text = "Can only be blocked by denizens with Truesight." },
     bulwark     = { name = "Shield Wall",       text = "Shield Wall X: can block up to X attackers each combat, dealing its full combat damage to each of them." },
     enrage      = { name = "Enrage",        text = "Gets +2/+0 for each damage marked on it: the more hurt it is, the harder it hits. Damage wears off at the end of the turn, and so does the bonus." },
     blink       = { name = "Blink",         text = "After combat in which it attacked, if it survived, it returns to its owner's hand, and the Gear on it returns to its controller's hand too. An Add disappears instead." },
@@ -163,6 +164,7 @@ TT.EFFECTS = {
     token      = { name = "Add",               tag = "Effect", text = "A denizen made by an effect, not played from a card. It is never in a deck or a collection, and if it would leave the battlefield it disappears instead." },
     raise      = { name = "Raise Dead",        tag = "Effect", text = "Returns the most recent denizen card in a graveyard to the battlefield under your control." },
     raze       = { name = "Raze",              tag = "Effect", text = "Destroys a Settlement: it goes to its owner's graveyard. Nothing happens if there is none." },
+    trap       = { name = "Trap",              tag = "Effect", text = "Set face down during your main phase: your opponent sees that you have a Trap, but not which one. It goes off by itself on their turn, once what it waits for happens, then goes to the graveyard. Only one goes off at a time, the oldest first. You can have 3 different Traps set. Anti-Magic doesn't stop them." },
     targeting  = { name = "Targeting",         tag = "Effect", text = "After clicking the card, click a target. Right-click cancels. Anti-Magic enemy denizens can't be chosen." },
     gear       = { name = "Gear Card",         tag = "Effect", text = "Equips a denizen you control. Its bonus and keywords last for as long as the denizen stays on the battlefield. An enemy Dispel strips them. A humanoid wears its latest weapon, helm and shoulders. Weapon merchants and armorers hand out Gear Cards to travellers who ask." },
 
@@ -200,6 +202,7 @@ local AREA_TEXT = {
     all_creatures      = "every denizen",
     self_player        = "you",
     enemy_player       = "the opponent",
+    attackers          = "every attacking enemy denizen",
 }
 
 local TARGET_TEXT = {
@@ -1033,6 +1036,7 @@ local function AbilityPanels(card)
     local specs = {}
     if card.type == "Land" then table.insert(specs, TT:EffectPanel("prayer")) end
     if card.subType == "Gear" then table.insert(specs, TT:EffectPanel("gear")) end
+    if card.type == "Trap" then table.insert(specs, TT:EffectPanel("trap")) end
 
     -- The English rules text is the data here (it is the same whatever the language)
     local text = card.text or ""

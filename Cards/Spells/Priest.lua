@@ -86,4 +86,11 @@ TTS:AddCards({
         art = "Interface\\Icons\\Spell_Holy_HolyNova",
         effect = { ops = { { op = "damage", to = "all_creatures", n = 3 }, { op = "heal", to = "self_player", n = 3 } } }
     },
+    ["PRI13"] = {
+        id = "PRI13", name = "Dispel Magic", cost = "{W}", cmc = 1, color = "W", type = "Sorcery", class = "Priest",
+        text = "Destroy your opponent's oldest Trap. You regain 2 health. Draw 1.",
+        art = "Interface\\Icons\\Spell_Holy_DispelMagic",
+        noTraps = true,   -- sets off none itself (Engine\Traps.lua)
+        effect = { ops = { { op = "destroyTraps", n = 1 }, { op = "heal", to = "self_player", n = 2 }, { op = "draw", n = 1 } } }
+    },
 })

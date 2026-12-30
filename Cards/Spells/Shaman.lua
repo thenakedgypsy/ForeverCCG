@@ -75,10 +75,10 @@ TTS:AddCards({
     },
     -- Level 55 and 60 (tiers 11 and 12): removal and a board wipe
     ["SHA11"] = {
-        id = "SHA11", name = "Grounding Totem", cost = "{1}{G}", cmc = 2, color = "G", type = "Sorcery", class = "Shaman",
-        text = "Destroy target Airborne denizen.",
+        id = "SHA11", name = "Grounding Totem", cost = "{1}{G}", cmc = 2, color = "G", type = "Trap", class = "Shaman",
+        text = "When your opponent casts a spell that targets you or a denizen you control, counter it.",
         art = "Interface\\Icons\\Spell_Nature_GroundingTotem",
-        effect = { target = "creature", ops = { { op = "destroy", to = "target", only = { kw = "flying" } } } }
+        trap = { on = "spell", atYou = true, counter = true }
     },
     ["SHA12"] = {
         id = "SHA12", name = "Fire Nova Totem", cost = "{2}{R}{R}", cmc = 4, color = "R", type = "Sorcery", class = "Shaman",

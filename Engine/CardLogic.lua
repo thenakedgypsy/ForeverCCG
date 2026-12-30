@@ -74,7 +74,7 @@ end
 -- =========================================================================
 -- TAGS (faction / zone / creature type) & TRIBAL EFFECTS
 -- the Cards files creature fields used as tags:
---   faction = "Defias"           -> tag "faction"
+--   faction = "Defias"           -> tag "faction" (and each of moreFactions: TTS:CardFactions)
 --   zone = "Westfall"            -> tag "zone"
 --   creatureType = "Beast"       -> tag "type"
 -- Tribal abilities on a creature card:
@@ -88,6 +88,7 @@ local TAG_FIELDS = { faction = "faction", zone = "zone", type = "creatureType" }
 function E:CardHasTag(card, tag, value)
     if not card then return false end
     if tag == "any" then return true end
+    if tag == "faction" then return TTS:CardHasFaction(card, value) end
     local field = TAG_FIELDS[tag]
     return field ~= nil and card[field] == value
 end
@@ -129,6 +130,12 @@ function E:HasKeyword(perm, isRemote, keyword)
                 return true
             end
         end
+    end
+
+    -- Taken away for good by an effect (the loseKw op: Flare's Stealth). What a spell or Gear
+    -- grants it afterwards still counts.
+    if perm.lostKw and perm.lostKw[keyword] then
+        return (perm.tempKw and perm.tempKw[keyword]) or (perm.permKw and perm.permKw[keyword]) or false
     end
 
     -- Keywords granted by tribal anthems on other creatures you control
@@ -504,6 +511,7 @@ end
 -- Builds the list of things an op applies to: {kind="PLAYER"|"CREATURE", isRemote=bool, perm=perm}
 -- filter = { tag, value } keeps only creatures with that tag. op (optional): its conditions
 -- (op.only, E:OpAllows) keep only the denizens they allow from "each ..." lists.
+-- to = "attackers": the enemy denizens that are attacking (a Trap's, Traps.lua).
 -- to = "strongest_enemy": the enemy denizen with the most power that the op allows (a
 -- Martyrdom's or Arrival's own pick, not a target: Warded doesn't stop it).
 function E:CollectSpellTargets(to, tgt, casterIsRemote, filter, op)
@@ -524,11 +532,16 @@ function E:CollectSpellTargets(to, tgt, casterIsRemote, filter, op)
                 end
             end
         end
-        if to == "enemy_creatures" or to == "all_creatures" or to == "strongest_enemy" then add(not cr) end
+        if to == "enemy_creatures" or to == "all_creatures" or to == "strongest_enemy" or to == "attackers" then add(not cr) end
         if to == "friendly_creatures" or to == "all_creatures" then add(cr) end
         if op and op.only then
             for i = #list, 1, -1 do
                 if not self:OpAllows(op, list[i]) then table.remove(list, i) end
+            end
+        end
+        if to == "attackers" then
+            for i = #list, 1, -1 do
+                if not list[i].perm.isAttacking then table.remove(list, i) end
             end
         end
         if to == "strongest_enemy" then
@@ -674,6 +687,28 @@ SPELL_OPS.freeze = function(self, op, d, card, cr)
     d.perm.tapped = true
     d.perm.freezeUntap = true
     self:Log(L("log.frozen", CreatureName(d.perm)), "ACTION")
+end
+
+-- Out of combat (a Trap's, before blocks: E:TriggerAttackTraps makes the attack again without it)
+SPELL_OPS.stopAttack = function(self, op, d, card, cr)
+    if d.kind ~= "CREATURE" then return end
+    d.perm.isAttacking = nil
+    self:Log(L("log.stoppedAttack", CreatureName(d.perm)), "COMBAT")
+end
+
+-- Takes keywords (op.lose) away for good, printed or granted (E:HasKeyword's lostKw)
+SPELL_OPS.loseKw = function(self, op, d, card, cr)
+    if d.kind ~= "CREATURE" then return end
+    local perm = d.perm
+    for _, kw in ipairs(op.lose or {}) do
+        if self:HasKeyword(perm, d.isRemote, kw) then
+            if perm.tempKw then perm.tempKw[kw] = nil end
+            if perm.permKw then perm.permKw[kw] = nil end
+            perm.lostKw = perm.lostKw or {}
+            perm.lostKw[kw] = true
+            self:Log(L("log.lostKeyword", CreatureName(perm), TTS.Tooltip:Def("keyword", kw, "name")), "ACTION")
+        end
+    end
 end
 
 SPELL_OPS.destroy = function(self, op, d, card, cr)
@@ -1035,6 +1070,9 @@ end
 
 -- Destroys Settlements (Cards: Settlement section above): op.side = "enemy" (the default),
 -- "friendly" or "each". Nothing happens on a side without one.
+-- The opponent's Traps (Traps.lua): the op.n oldest, or all of them
+SPELL_GLOBAL_OPS.destroyTraps = function(self, op, card, cr) self:DestroyTraps(not cr, op.n) end
+
 SPELL_GLOBAL_OPS.raze = function(self, op, card, cr)
     local side = op.side or "enemy"
     if side == "enemy" or side == "each" then self:RemoveSettlement(not cr, "razed", card) end
@@ -1578,7 +1616,7 @@ end
 -- =========================================================================
 -- CHAIN PULL (card.chainPull)
 -- As the denizen arrives, its controller searches their deck for a denizen of its faction
--- (or, with no faction, its creature type) with a different name, reveals it, puts it in
+-- (any of them, if it has several; or, with no faction, its creature type) with a different name, reveals it, puts it in
 -- their hand, then shuffles the deck. Pull one and the rest of its pack comes along.
 -- The player picks (one button per name), the AI takes its most valuable. With nothing to
 -- find, the deck is shuffled anyway; with a full hand, the card found goes to the graveyard.
@@ -1591,7 +1629,7 @@ E.MAX_HAND_SIZE = E.MAX_HAND_SIZE or 10
 function E:ChainPullFinds(card, other)
     if not (card and other) or other.type ~= "Creature" or other.isHero or other.isToken then return false end
     if TTS:CardName(other) == TTS:CardName(card) then return false end
-    if card.faction then return self:CardHasTag(other, "faction", card.faction) end
+    if card.faction then return TTS:ShareFaction(card, other) end
     return card.creatureType ~= nil and self:CardHasTag(other, "type", card.creatureType)
 end
 
@@ -1984,6 +2022,12 @@ function E:PlayCard(handIndex, bounceIndex)
     local card = TTS.Cards and TTS.Cards[cardId]
     if not card then return end
 
+    if card.type == "Trap" then
+        self:PlayTrap(handIndex, card)
+        self:RefreshUI()
+        return
+    end
+
     if card.type == "Land" then
         if self.landPlayedThisTurn then
             self:Log(L("err.onePrayer"), "ERROR")
@@ -2144,8 +2188,9 @@ function E:PlayCard(handIndex, bounceIndex)
         self:Log(L("log.cast", TTS:CardTypeName(card), TTS:CardName(card)), "ACTION")
         -- Tell the opponent before enter triggers run, so the creature is on their board first
         if not self.isSolo then TTS.Net:Send(self.opponent, "ACTION:PLAY_PERM:" .. cardId) end
-        self:PutCreatureOntoBattlefield(cardId, false)
+        local perm = self:PutCreatureOntoBattlefield(cardId, false)
         self:CommitUndoablePlay(undoSnap, cardId)
+        self:AfterDenizenPlayed(perm)   -- the opponent's Traps (Traps.lua)
 
     elseif card.type == "Sorcery" then
         if self.phase ~= "MAIN1" and self.phase ~= "MAIN2" then
@@ -2163,9 +2208,8 @@ function E:PlayCard(handIndex, bounceIndex)
         table.insert(self.localState.graveyard, cardId)
         self:CallDisplay("PlaySpellCastSound", card)
         -- Sent before resolving, so the opponent sees the card before the damage it causes
-        if not self.isSolo then TTS.Net:Send(self.opponent, "ACTION:CAST_SPELL:" .. cardId) end
-        self:ResolveSpell(card, nil)
-        self:CommitUndoablePlay(undoSnap, cardId)
+        if not self.isSolo then TTS.Net:Send(self.opponent, "ACTION:" .. self:CastMessage(card) .. ":" .. cardId) end
+        self:ResolveCast(card, nil, undoSnap)
     end
 
     self:RefreshUI()
@@ -2286,8 +2330,9 @@ function E:ResolveTarget(targetKind, isRemote, fieldIndex)
             TTS.Net:Send(self.opponent, string.format("ACTION:PLAY_PERM:%s:%s:%s:%d", cardId, tgt.kind,
                 tgt.isRemote and "THEIRS" or "MINE", tgt.idx or 0))
         end
-        self:PutCreatureOntoBattlefield(cardId, false, { tgt = tgt })
+        local perm = self:PutCreatureOntoBattlefield(cardId, false, { tgt = tgt })
         self:CommitUndoablePlay(undoSnap, cardId)
+        self:AfterDenizenPlayed(perm)
         self:RefreshUI()
         return
     end
@@ -2297,11 +2342,10 @@ function E:ResolveTarget(targetKind, isRemote, fieldIndex)
     -- Sent before resolving, so the opponent sees the card and its target before the damage
     -- it causes. Target: PLAYER or CREATURE, MINE/THEIRS from our side, and its field index.
     if not self.isSolo then
-        TTS.Net:Send(self.opponent, string.format("ACTION:CAST_SPELL:%s:%s:%s:%d", cardId, tgt.kind,
+        TTS.Net:Send(self.opponent, string.format("ACTION:%s:%s:%s:%s:%d", self:CastMessage(card), cardId, tgt.kind,
             tgt.isRemote and "THEIRS" or "MINE", tgt.idx or 0))
     end
-    self:ResolveSpell(card, tgt)
-    self:CommitUndoablePlay(undoSnap, cardId)
+    self:ResolveCast(card, tgt, undoSnap)
     self:RefreshUI()
 end
 
@@ -2753,7 +2797,7 @@ function E:ClickOpponentCard(fieldIndex)
         local blockerCard = blockerPerm and TTS.Cards[blockerPerm.id]
         local attackerCard = TTS.Cards[attackerPerm.id]
 
-        if self:HasKeyword(attackerPerm, true, "unblockable") then
+        if self:HasKeyword(attackerPerm, true, "unblockable") and not self:HasKeyword(blockerPerm, false, "truesight") then
             self:Log(L("err.unblockable", TTS:CardName(attackerCard)), "ERROR")
             return
         end

@@ -102,6 +102,7 @@ end
 -- rather than with Blizzard's menu templates, which differ from one client to the next.
 -- =========================================================================
 local MENU_ROW = 18
+local MENU_MAX = 16   -- options shown at a time (a longer list, your decks, scrolls)
 local menu, catcher, menuOwner
 
 local function CloseMenu()
@@ -155,12 +156,33 @@ local function MenuFrame()
     menu:EnableMouse(true)
     menu:SetClampedToScreen(true)
     menu.rows = {}
+    menu:EnableMouseWheel(true)
+    menu.scroll = TTS.CreateListScroll(menu, function() UI.FillMenu() end)   -- UI\DeckMenu.lua
+    menu.scroll:SetPoint("TOPRIGHT", -6, -6)
+    menu.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
+    menu:SetScript("OnMouseWheel", function(_, delta) menu.scroll:Wheel(delta) end)
     menu:SetScript("OnHide", function()
         catcher:Hide()
         menuOwner = nil
     end)
     menu:Hide()
     return menu
+end
+
+function UI.FillMenu(offset)
+    local options, m = menuOwner.options, menu
+    local shown = math.min(#options, MENU_MAX)
+    local first = m.scroll:Fit(#options, MENU_MAX, offset)
+    for n = 1, shown do
+        local row = m.rows[n] or MenuRow(n)
+        row.index = first + n
+        row.text:SetText(options[row.index][2])
+        row.text:SetPoint("RIGHT", #options > MENU_MAX and -14 or -2, 0)
+        row.check:SetShown(row.index == menuOwner.index)
+        row:Show()
+    end
+    for n = shown + 1, #m.rows do m.rows[n]:Hide() end
+    m:SetSize(math.max(menuOwner:GetWidth(), 90), shown * MENU_ROW + 10)
 end
 
 local function OpenMenu(owner)
@@ -171,16 +193,7 @@ local function OpenMenu(owner)
     end
     m:Hide()
     menuOwner = owner
-    local options = owner.options
-    for i, option in ipairs(options) do
-        local row = m.rows[i] or MenuRow(i)
-        row.index = i
-        row.text:SetText(option[2])
-        row.check:SetShown(i == owner.index)
-        row:Show()
-    end
-    for i = #options + 1, #m.rows do m.rows[i]:Hide() end
-    m:SetSize(math.max(owner:GetWidth(), 90), #options * MENU_ROW + 10)
+    UI.FillMenu(m.scroll:Reveal(owner.index or 1, MENU_MAX))
     m:ClearAllPoints()
     m:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, 2)
     catcher:Show()

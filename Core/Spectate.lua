@@ -211,6 +211,15 @@ local function Slim(mana)
     return out
 end
 
+local function TrapChunk(isRemote)
+    local traps = E:TrapsOf(isRemote)
+    if #traps == 0 then return nil end
+    if isRemote then return #traps end
+    local ids = {}
+    for i, t in ipairs(traps) do ids[i] = t.id end
+    return ids
+end
+
 local function SideChunk(st, isRemote)
     local deck
     if not isRemote or E.isSolo then deck = #st.deck else deck = st.deckCount or -1 end
@@ -218,6 +227,9 @@ local function SideChunk(st, isRemote)
         l = st.life, m = Slim(st.mana), s = st.damageShield, d = st.dots, h = st.hots,
         g = st.graveyard, mi = st.mirror, dc = deck,
         hc = isRemote and (st.handCount or #(st.hand or {})) or #st.hand,
+        -- Set Traps: the watched player's by id (viewers sit in their seat, as with the hand);
+        -- the opponent's only as a number, though a solo game knows which the AI set
+        tr = TrapChunk(isRemote),
     })
 end
 
@@ -446,6 +458,11 @@ E:HookDisplay("ResolveSpell", function(self, card, tgt, casterIsRemote)
     if cap and card then Push({ "S", card.id, casterIsRemote and true or false }) end
 end)
 
+-- A Trap that went off (Engine\Traps.lua): on show for everyone from then on
+E:HookDisplay("ShowTrapFired", function(self, cardId, ownerIsRemote)
+    if cap then Push({ "S", cardId, ownerIsRemote and true or false }) end
+end)
+
 E:HookDisplay("ResolveCombatDamage", function(self)
     local bs = self.blockingState
     if not (cap and bs) then return end
@@ -593,6 +610,7 @@ local function EmptySide(st)
     st.life = 20
     st.mana = { W = 0, U = 0, B = 0, R = 0, G = 0, C = 0 }
     st.deck, st.hand, st.field, st.graveyard, st.dots, st.hots = {}, {}, {}, {}, {}, {}
+    st.traps = {}
     st.damageShield, st.handCount, st.deckCount, st.mirror = 0, 0, nil, nil
 end
 
@@ -632,6 +650,14 @@ local function ApplySide(st, d)
     st.handCount = tonumber(d.hc) or 0
     FillCount(st.deck, d.dc)
     FillIds(st.graveyard, d.g)
+    st.traps = {}
+    if type(d.tr) == "table" then
+        for i, id in ipairs(d.tr) do
+            if Known(id) then st.traps[#st.traps + 1] = { id = id, uid = i } end
+        end
+    else
+        for i = 1, math.min(E.MAX_TRAPS, tonumber(d.tr) or 0) do st.traps[i] = { uid = i } end
+    end
 end
 
 local function BuildPerm(sid, raw, sounds)

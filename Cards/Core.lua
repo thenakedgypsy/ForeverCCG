@@ -224,6 +224,36 @@ end
 
 
 -- =========================================================================
+-- FACTIONS
+-- card.faction is a denizen's main faction (what it sorts under); card.moreFactions = { ... }
+-- lists any others. It counts as each of them, so read them through these.
+-- =========================================================================
+-- Every faction of a card, the main one first (an empty list if it has none)
+function TTS:CardFactions(card)
+    if not (card and card.faction) then return {} end
+    local list = { card.faction }
+    for _, f in ipairs(card.moreFactions or {}) do list[#list + 1] = f end
+    return list
+end
+
+function TTS:CardHasFaction(card, faction)
+    if not card or faction == nil then return false end
+    if card.faction == faction then return true end
+    for _, f in ipairs(card.moreFactions or {}) do
+        if f == faction then return true end
+    end
+    return false
+end
+
+-- Whether two cards have a faction in common
+function TTS:ShareFaction(a, b)
+    for _, f in ipairs(self:CardFactions(a)) do
+        if self:CardHasFaction(b, f) then return true end
+    end
+    return false
+end
+
+-- =========================================================================
 -- SAVED DECK CLEANUP
 -- Cards from earlier versions of the database no longer exist; drop them from saved decks once saved variables are loaded.
 -- =========================================================================

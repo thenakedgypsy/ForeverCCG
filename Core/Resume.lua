@@ -44,7 +44,7 @@ local ENGINE_FIELDS = {
     "remoteLandPlayed", "matchReward", "bossIndex", "remoteStartLife", "lastPlayed",
     "lastCombat", "lastEffect", "localFoils", "remoteFoils", "playsThisTurn",
     "remotePlaysThisTurn", "uidCounter", "sentDeckCount", "attackDeclarationId",
-    "lastAttackDeclaration",
+    "lastAttackDeclaration", "trapWait",
 }
 -- The network's match numbering (PvP)
 local NET_FIELDS = { "matchId", "theirVersion", "seqOn", "sendSeq", "sentLog", "recvSeq", "theirLastSeq" }
@@ -219,6 +219,7 @@ function R:Resume()
         TTS.Net:SendPing(E.opponent, "ALIVE?")
         if E.SyncDeckCount then E:SyncDeckCount(true) end
     end
+    E:ResumeTrapWait()   -- a play of ours that was waiting on their Traps (Engine\Traps.lua)
     return true
 end
 

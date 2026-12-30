@@ -43,7 +43,7 @@ TTS:AddCards({
     ["ARA05"] = {
         id = "ARA05", name = "Daggerspine Raider", cost = "{2}{R}", cmc = 3, color = "R", type = "Creature",
         power = 3, toughness = 3, isMob = true, isBoss = true, displayId = 11254,
-        zone = "Arathi Highlands", creatureType = "Humanoid", npcId = 2595,
+        zone = "Arathi Highlands", creatureType = "Humanoid", faction = "Naga", npcId = 2595,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = ""
     },

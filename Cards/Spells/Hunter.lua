@@ -44,16 +44,18 @@ TTS:AddCards({
         effect = { target = "enemy_creature", ops = { { op = "tap", to = "target" }, { op = "draw", n = 1 } } }
     },
     ["HUN06"] = {
-        id = "HUN06", name = "Freezing Trap", cost = "{1}{U}", cmc = 2, color = "U", type = "Sorcery", class = "Hunter",
-        text = "Freeze target enemy denizen.",
+        id = "HUN06", name = "Freezing Trap", cost = "{1}{U}", cmc = 2, color = "U", type = "Trap", class = "Hunter",
+        text = "When your opponent attacks, return the attacker with the most power to its owner's hand.",
         art = "Interface\\Icons\\Spell_Frost_ChainsOfIce",
-        effect = { target = "enemy_creature", ops = { { op = "freeze", to = "target" } } }
+        trap = { on = "attack", strongest = true },
+        effect = { ops = { { op = "bounce", to = "target" } } }
     },
     ["HUN07"] = {
-        id = "HUN07", name = "Immolation Trap", cost = "{2}{R}", cmc = 3, color = "R", type = "Sorcery", class = "Hunter",
-        text = "Deal 2 damage to target enemy denizen or the opponent, then DoT 2 for 3 turns.",
+        id = "HUN07", name = "Immolation Trap", cost = "{2}{R}", cmc = 3, color = "R", type = "Trap", class = "Hunter",
+        text = "When your opponent plays a denizen, deal 2 damage to it, then DoT 2 for 3 turns.",
         art = "Interface\\Icons\\Spell_Fire_FlameShock",
-        effect = { target = "enemy_any", ops = { { op = "damage", to = "target", n = 2 }, { op = "dot", to = "target", n = 2, turns = 3 } } }
+        trap = { on = "denizen" },
+        effect = { ops = { { op = "damage", to = "target", n = 2 }, { op = "dot", to = "target", n = 2, turns = 3 } } }
     },
     ["HUN08"] = {
         id = "HUN08", name = "Mend Pet", cost = "{G}", cmc = 1, color = "G", type = "Sorcery", class = "Hunter",
@@ -85,5 +87,19 @@ TTS:AddCards({
         text = "Destroy each Airborne denizen.",
         art = "Interface\\Icons\\Ability_Marksmanship",
         effect = { ops = { { op = "destroy", to = "all_creatures", only = { kw = "flying" } } } }
+    },
+    ["HUN13"] = {
+        id = "HUN13", name = "Flare", cost = "{1}{G}", cmc = 2, color = "G", type = "Sorcery", class = "Hunter",
+        text = "Destroy your opponent's Traps. Each enemy denizen permanently loses Stealth. Draw 1.",
+        art = "Interface\\Icons\\Spell_Fire_Flare",
+        noTraps = true,   -- sets off none itself (Engine\Traps.lua)
+        effect = { ops = { { op = "destroyTraps" }, { op = "loseKw", to = "enemy_creatures", lose = { "unblockable" } }, { op = "draw", n = 1 } } }
+    },
+    ["HUN14"] = {
+        id = "HUN14", name = "Explosive Trap", cost = "{2}{R}", cmc = 3, color = "R", type = "Trap", class = "Hunter",
+        text = "When your opponent attacks, deal 2 damage to each attacker.",
+        art = "Interface\\Icons\\Spell_Fire_SelfDestruct",
+        trap = { on = "attack" },
+        effect = { ops = { { op = "damage", to = "attackers", n = 2 } } }
     },
 })

@@ -23,7 +23,7 @@ TTS:AddCards({
     ["BRS02"] = {
         id = "BRS02", name = "Spirestone Enforcer", cost = "{2}{R}", cmc = 3, color = "R", type = "Creature",
         power = 4, toughness = 4, isMob = true, isBoss = true, displayId = 11577,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", npcId = 9199,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Blackrock" }, npcId = 9199,
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
         text = ""
     },
@@ -31,14 +31,14 @@ TTS:AddCards({
         id = "BRS03", name = "Smolderthorn Headhunter", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",
         power = 3, toughness = 3, reach = true, haste = true, isMob = true, isBoss = true, displayId = 9682,
         etb = { target = "enemy_creature", ops = { { op = "destroy", to = "target", only = { kw = "flying" } } } },
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", npcId = 9241,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", moreFactions = { "Blackrock" }, npcId = 9241,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Charge. Ranged. Arrival: Destroy target enemy Airborne denizen."
     },
     ["BRS04"] = {
         id = "BRS04", name = "Smolderthorn Shadow Priest", cost = "{2}{B}", cmc = 3, color = "B", type = "Creature",
         power = 3, toughness = 4, lifelink = true, isMob = true, isBoss = true, displayId = 9728,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", npcId = 9240,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", moreFactions = { "Blackrock" }, npcId = 9240,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Leech."
     },
@@ -89,14 +89,14 @@ TTS:AddCards({
     ["BRS11"] = {
         id = "BRS11", name = "Shadow Hunter Vosh'gajin", cost = "{3}{B}{B}", cmc = 5, color = "B", type = "Creature",
         power = 7, toughness = 7, deathtouch = true, isMob = true, isBoss = true, displayId = 9732,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", npcId = 9236,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", moreFactions = { "Blackrock" }, npcId = 9236,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Execute."
     },
     ["BRS12"] = {
         id = "BRS12", name = "War Master Voone", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
         power = 8, toughness = 7, bulwark = 2, reach = true, firstStrike = true, isMob = true, isBoss = true, displayId = 9733,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", npcId = 9237,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Troll", moreFactions = { "Blackrock" }, npcId = 9237,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Ambush. Shield Wall 2. Ranged."
     },
@@ -120,14 +120,14 @@ TTS:AddCards({
         dropChance = { 100, 25, 12, 6 }, rareSpawn = true,   -- rare spawn: normal rates
         id = "BRS15", name = "Spirestone Butcher", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
         power = 8, toughness = 8, isMob = true, isBoss = true, displayId = 11574,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", npcId = 9219,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Blackrock" }, npcId = 9219,
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
         text = ""
     },
     ["BRS16"] = {
         id = "BRS16", name = "Highlord Omokk", cost = "{4}{R}{R}", cmc = 6, color = "R", type = "Creature",
         power = 7, toughness = 8, enrage = true, trample = true, isMob = true, isBoss = true, displayId = 11565,
-        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", npcId = 9196,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Blackrock" }, npcId = 9196,
         rally = { tag = "faction", value = "Ogre", p = 1 },
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
         text = "Cleave. Enrage. Gets +1/+0 for each other Ogre you control."
@@ -135,7 +135,7 @@ TTS:AddCards({
     ["BRS17"] = {
         id = "BRS17", name = "Goraluk Anvilcrack", cost = "{4}{R}{R}", cmc = 6, color = "R", type = "Creature",
         power = 6, toughness = 6, support = true, isMob = true, isBoss = true, displayId = 10222,
-        zone = "Blackrock Spire", creatureType = "Humanoid", npcId = 10899,
+        zone = "Blackrock Spire", creatureType = "Humanoid", faction = "Blackrock", npcId = 10899,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Support."
     },

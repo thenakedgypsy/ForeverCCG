@@ -2077,6 +2077,8 @@ local function FinishRemoteAttacks(E, sender, bs, indices)
     E:SetPhase("COMBAT_BLOCK")
     E:Log(L("log.oppAttacksDone", sender), "COMBAT")
     E:RefreshUI()
+    -- Our Trap, if one answers the attack: before we (or Auto-pass) decide on any block
+    if not E:TriggerAttackTraps(false) then return end
     E:AutoPassBlocksSoon()
 end
 
@@ -3047,7 +3049,32 @@ function TTS.Net:OnReceive(msg, sender)
                 E:RefreshUI()
             end
 
-        elseif actionType == "CAST_SPELL" then
+        elseif actionType == "SET_TRAP" then
+            -- They set a Trap: which one isn't said (Engine\Traps.lua)
+            E:OnRemotePlay()
+            E.remoteState.handCount = math.max(0, (E.remoteState.handCount or 0) - 1)
+            E:RemoteTrapSet(nil)
+            E:RefreshUI()
+
+        elseif actionType == "TRAP_DENIZEN" then
+            -- TRAP_DENIZEN:<its index on their field>:<cardId>: always answered
+            local perm = E.remoteState.field[tonumber(parts[3]) or 0]
+            if perm and perm.id ~= parts[4] then perm = nil end
+            E:TrapRemoteDenizen(perm)
+            E:RefreshUI()
+
+        elseif actionType == "TRAP_PASS" then
+            E:OnTrapAnswer(parts[3])
+
+        elseif actionType == "TRAP_FIRE" then
+            -- TRAP_FIRE:<SPELL|DENIZEN|ATTACK>:<cardId>:<which of their Traps>
+            if TTS.Cards[parts[4]] then E:OnTrapAnswer(parts[3], parts[4], tonumber(parts[5]) or 1) end
+
+        elseif actionType == "TRAPS_LOST" then
+            E:OnRemoteTrapsLost(parts[3])
+
+        elseif actionType == "CAST_SPELL" or actionType == "TRAP_SPELL" then
+            -- (TRAP_SPELL: cast into our Traps, and waiting for our answer)
             local cardId = parts[3]
             local card = TTS.Cards[cardId]
             E:OnRemotePlay()
@@ -3071,7 +3098,8 @@ function TTS.Net:OnReceive(msg, sender)
             if E.ShowRemoteSpell then E:ShowRemoteSpell(cardId, tgt) end
             -- Resolve it here as well: their client only tells us about damage to us, so
             -- everything else it does to the board (freeze, tuck, destroy...) is mirrored
-            if card and card.effect then
+            local countered = actionType == "TRAP_SPELL" and E:TrapRemoteSpell(card, tgt)
+            if card and card.effect and not countered then
                 E:RunMirrored(function() E:ResolveSpell(card, tgt, true) end)
             end
             E:RefreshUI()

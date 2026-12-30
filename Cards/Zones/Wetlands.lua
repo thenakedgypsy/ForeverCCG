@@ -36,7 +36,7 @@ TTS:AddCards({
     ["WET04"] = {
         id = "WET04", name = "Crimson Whelp", cost = "{1}{R}", cmc = 2, color = "R", type = "Creature",
         power = 2, toughness = 2, shielded = true, isMob = true, isBoss = true, displayId = 505,
-        zone = "Wetlands", creatureType = "Dragonkin", faction = "Scarlet Crusade", npcId = 1069,
+        zone = "Wetlands", creatureType = "Dragonkin", npcId = 1069,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Absorb."
     },

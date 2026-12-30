@@ -179,7 +179,7 @@ local function Pools()
     table.sort(ids)
     for _, id in ipairs(ids) do
         local card = TTS.Cards[id]
-        if card.class and card.type == "Sorcery" and card.subType ~= "Gear" and not card.isGift then
+        if card.class and (card.type == "Sorcery" or card.type == "Trap") and card.subType ~= "Gear" and not card.isGift then
             Add(pools.common, card)
         elseif card.isReward or id:match("^BOSS") then
             Add(pools.rare, card)

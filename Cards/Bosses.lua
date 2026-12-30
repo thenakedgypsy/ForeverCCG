@@ -20,7 +20,7 @@ TTS:AddCards({
     ["BOSS01"] = {
         id = "BOSS01", name = "Bazzalan", cost = "{2}{B}", cmc = 3, color = "B", type = "Creature",
         power = 3, toughness = 4, isMob = true, isBoss = true, packDrop = "dungeon", displayId = 2007,
-        zone = "Ragefire Chasm", creatureType = "Demon", faction = "Burning Blade", npcId = 11519,
+        zone = "Ragefire Chasm", creatureType = "Demon", faction = "Burning Blade", moreFactions = { "Satyr" }, npcId = 11519,
         modelCam = { zoom = 0.80, camScale = 1.0, z = -0.10, rotation = 0.15 },
         text = "{T}: Deal 2 damage to the opponent. You gain 2 life."
     },
@@ -316,7 +316,7 @@ TTS:AddCards({
     ["BOSS33"] = {
         id = "BOSS33", name = "Overlord Mugg", cost = "{4}{R}{R}", cmc = 6, color = "R", type = "Creature",
         power = 7, toughness = 8, trample = true, bulwark = 2, isMob = true, isBoss = true, packDrop = "dungeon", displayId = 141218,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 258968,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 258968,
         anthem = { tag = "faction", value = "Ogre", p = 1, t = 1 },
         modelCam = { zoom = 0.60, camScale = 1.20, z = -0.18, rotation = 0.15 },
         text = "Cleave. Shield Wall 2. Other Ogres you control get +1/+1."

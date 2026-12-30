@@ -89,7 +89,7 @@ TTS:AddCards({
     ["ZFK11"] = {
         id = "ZFK11", name = "Antu'sul", cost = "{3}{G}{G}", cmc = 5, color = "G", type = "Creature",
         power = 7, toughness = 8, deathtouch = true, isMob = true, isBoss = true, displayId = 7353,
-        zone = "Zul'Farrak", creatureType = "Humanoid", npcId = 8127,
+        zone = "Zul'Farrak", creatureType = "Humanoid", faction = "Troll", npcId = 8127,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Execute."
     },

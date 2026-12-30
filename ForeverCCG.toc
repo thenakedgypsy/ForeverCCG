@@ -5,7 +5,7 @@
 ## SavedVariables: TTS_SavedDecks, TTS_ActiveDeckIndex, TTS_KilledBosses, TTS_MinimapPos, TTS_Options, TTS_SoloProgress, TTS_NewCards, TTS_Contacts, TTS_NpcGifts, TTS_HeroChoices, TTS_DataStamp, TTS_LastMatchLog, TTS_FoilCards, TTS_PvPRecord, TTS_Campfire, TTS_Packs, TTS_HighestLevel, TTS_Daily, TTS_Endless, TTS_CritterKills, TTS_Leaderboard
 ## SavedVariablesPerCharacter: TTS_Hero, FCCGE_DB, TTS_Resume
 ## OptionalDeps: DialogueUI
-## Version: 1.6.7
+## Version: 1.7.0
 ## Author: the_naked_gypsy
 ## X-Engine: Tragic: The Saddening Engine
 ## X-Copyright: Copyright (c) 2026 the_naked_gypsy. All Rights Reserved.
@@ -124,6 +124,7 @@ UI\MinimapButton.lua
 Engine\CoreEngine.lua
 Engine\CardLogic.lua
 Engine\Undo.lua
+Engine\Traps.lua
 Engine\AI.lua
 Systems\SoloEncounters.lua
 Systems\Daily.lua
@@ -143,14 +144,17 @@ UI\MainFrame.lua
 UI\Options.lua
 UI\Keybinds.lua
 UI\DeckStats.lua
+UI\DeckMenu.lua
 UI\DeckBuilder.lua
 UI\DeckPicker.lua
 Core\DeckCode.lua
-# (off until 1.7, with its button in UI\DeckViewer.lua) UI\SmartDeck.lua
+UI\SmartDeck.lua
+UI\DeckWizard.lua
 UI\DeckViewer.lua
 UI\MapOverlays.lua
 UI\Board.lua
 UI\HeroChoice.lua
+UI\TrapRow.lua
 UI\BlockArrows.lua
 UI\TargetFX.lua
 UI\CardFX.lua

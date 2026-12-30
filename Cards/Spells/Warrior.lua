@@ -87,4 +87,11 @@ TTS:AddCards({
         art = "Interface\\Icons\\Ability_Rogue_SliceDice",
         effect = { ops = { { op = "damage", to = "all_creatures", n = 3 } } }
     },
+    ["WAR13"] = {
+        id = "WAR13", name = "Retaliation", cost = "{2}{R}", cmc = 3, color = "R", type = "Trap", class = "Warrior",
+        text = "When your opponent attacks and you have a denizen, each denizen you control gains Thorns 2 until end of turn.",
+        art = "Interface\\Icons\\Ability_Warrior_Challange",
+        trap = { on = "attack", needsDenizen = true },
+        effect = { ops = { { op = "buff", to = "friendly_creatures", kwN = { fireShield = 2 } } } }
+    },
 })

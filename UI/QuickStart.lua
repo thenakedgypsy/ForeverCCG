@@ -23,7 +23,7 @@ local Loc = TTS.Locale
 -- (TTS_Options.whatsNewSeen holds the version they last saw), and with /tragic whatsnew any
 -- time. A brand-new player gets the Quick Start instead, which already covers what's new.
 -- =========================================================================
-local WHATS_NEW_VERSION = "1.6"
+local WHATS_NEW_VERSION = "1.7"
 local W, H = 620, 410
 local CARD_Y = -12         -- the card sits this far below the showcase's centre: its name and cost go above it
 local HEADER_H = 40
@@ -42,23 +42,20 @@ local QS_CARDS = {
     [6] = { id = "FER03" },               -- Groddoc Ape: a blocker
     [7] = { id = "BOSS01", foil = true }, -- Bazzalan, as a foil: something to collect
 }
--- (Each version's pages have their own prefix, wn16.* for 1.6, so a language pack's
+-- (Each version's pages have their own prefix, wn17.* for 1.7, so a language pack's
 -- translations of older pages never show up on newer ones; English until the packs catch up)
 local WN_CARDS = {
-    [2] = { id = "BRW01" },               -- Chillhowl: a raid pack card
-    [3] = { id = "BOSS42" },              -- Sonya Darkhallow, the Barrow Deeps' chase
-    [4] = { id = "BOSS46" },              -- The Wild King, Wild Form: one of his four
-    [5] = { id = "BRW36" },               -- Thera Duskwhisper: a campaign raid reward
-    [6] = { id = "DRU08" },               -- Thorns, the Druid spell that now grants Thorns
-    [7] = { id = "EGR04" },               -- Arcanite Dragonling: a profession card
-    [8] = { id = "BOSS47", foil = true }, -- Valdrus Blackthorne: what all four forms give
+    [2] = { id = "HUN06" },               -- Freezing Trap: a Trap
+    [3] = { id = "MAG11" },               -- Counterspell: a spell that became one
+    [4] = { id = "HUN14" },               -- Explosive Trap: one of the new ones
+    [5] = { id = "WES06" },               -- one of the denizens that gained Truesight
 }
 
 -- The page sets: key prefix, page count, heading, showcase cards, and whether the last page
 -- offers the tutorial game
 local SETS = {
     quickstart = { prefix = "qs", pages = 8, heading = "qs.heading", cards = QS_CARDS, tutorial = true },
-    whatsnew   = { prefix = "wn16", pages = 8, heading = "wn16.heading", cards = WN_CARDS },
+    whatsnew   = { prefix = "wn17", pages = 5, heading = "wn17.heading", cards = WN_CARDS },
 }
 local MAX_PAGES = 10
 local set = SETS.quickstart

@@ -691,6 +691,9 @@ local PAGES = {
         { "cards", { { "W01", "rules.start.c.prayer" }, { "ELW04", "rules.start.c.denizen" },
                      { "MAG01", "rules.start.c.spell" }, { "GEAR01", "rules.start.c.gear" },
                      { "STL_ELW", "rules.start.c.settlement" } } },
+        { "h", "rules.start.h.traps" },
+        { "cards", { { "HUN06" }, { "MAG11" }, { "HUN07" } } },
+        { "p", "rules.start.traps" },
         { "h", "rules.start.h.read" },
         { "anatomy", "WES05", "rules.start.read" },
         { "h", "rules.start.h.new" },
@@ -806,7 +809,7 @@ local PAGES = {
         } },
         { "h", "rules.keywords.h.defend" },
         { "glossary", "keyword", {
-            { "reach", "ARA03" }, { "defender", "WES03" }, { "bulwark", "SEA08" }, { "support", "WES09" },
+            { "reach", "ARA03" }, { "truesight", "WES06" }, { "defender", "WES03" }, { "bulwark", "SEA08" }, { "support", "WES09" },
             { "shielded", "PRI01" }, { "hexproof", "DAL06" }, { "fireShield", "STV04" },
         } },
         { "h", "rules.keywords.h.other" },
@@ -822,11 +825,11 @@ local PAGES = {
         { "h", "rules.terms.h.board" },
         { "glossary", "effect", {
             { "spawn", "ELW02" }, { "token" }, { "anthem", "ELW11" }, { "gear", "GEAR01" },
-            { "settlement", "STL_ELW" },
+            { "settlement", "STL_ELW" }, { "trap", "HUN06" },
         } },
         { "h", "rules.terms.h.effects" },
         { "glossary", "effect", {
-            { "freeze", "HUN06" }, { "dot", "PRI07" }, { "hot", "PRI02" }, { "regen", "PAL04" },
+            { "freeze", "MAG05" }, { "dot", "PRI07" }, { "hot", "PRI02" }, { "regen", "PAL04" },
             { "dispel" }, { "draw" }, { "raze", "DES06" },
         } },
         { "h", "rules.terms.h.states" },

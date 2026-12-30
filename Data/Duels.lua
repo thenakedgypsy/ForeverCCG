@@ -85,7 +85,7 @@ TTS:AddDuel({
     deck = {   -- 38 cards, and 2 copies of their Settlement
         "LOC01", "LOC01", "LOC02", "BAD04", "BAD04", "LOC04", "LOC04", "BAD06", "BAD06",
         "LOC05", "LOC05", "LOC07", "LOC07", "LOC08", "LOC09", "BAD10", "LOC10",
-        "MAG02", "MAG02", "HUN07", "HUN07", "EGR01", "GEAR08", "STL_LOC", "STL_LOC",
+        "MAG02", "MAG02", "HUN07", "HUN14", "EGR01", "GEAR08", "STL_LOC", "STL_LOC",
         "R01", "R01", "R01", "R01", "R01", "R01", "G01", "G01", "G01", "G01", "G01", "G01", "G01", "G01", "G01",
     },
 })

@@ -8,7 +8,9 @@
 ]]
 -- =========================================================================
 -- PROFESSION CARDS
--- Twelve professions with four cards each, earned by doing the profession (Professions.lua).
+-- Twelve professions with four cards each (and an extra one for two of them), earned by doing
+-- the profession (Professions.lua). extraCard = true: not needed to finish the profession, so
+-- a card added later doesn't take the trainers' gifts away from players who had finished it.
 -- isProfession, profession = its key in TTS.PROFESSIONS, skillReq = the skill that unlocks
 -- rolling for it. Never dealt to solo opponents and never foil. Copies are kept with the NPC
 -- gifts (TTS_NpcGifts.copies).
@@ -61,6 +63,8 @@ local function Gear(id, prof, req, name, cmc, p, t, kw, art, text, extraOps, wea
     if wear then card.wearSlot, card.wear = wear[1], wear[2] end
     return card
 end
+
+local function Extra(card) card.extraCard = true; return card end
 
 -- A Prayer: extra = the fields that make it what it is
 local function Prayer(id, prof, req, name, color, art, text, extra)
@@ -155,6 +159,8 @@ local CARDS = {
         "Equip: +1/+2 and Charge.", nil, { "head", 10588 }),
     Gear("EGR04", "engineering", 225, "Arcanite Dragonling", 6, 2, 2, nil, "INV_Misc_Head_Dragon_01",
         "Equip: +2/+2. Spawn: 1 Arcanite Dragonling Add (3/3, Airborne).", { { op = "token", id = "TOK08", n = 1 } }),
+    Extra(Gear("EGR05", "engineering", 200, "Catseye Ultra Goggles", 2, 1, 2, { "truesight" }, "INV_Helmet_47",
+        "Equip: +1/+2 and Truesight.", nil, { "head", 10501 })),
 
     -- ENCHANTING
     Gear("ENC01", "enchanting", 1, "Enchant Weapon - Minor Striking", 1, 1, 1, nil, "Spell_Holy_GreaterHeal",
@@ -176,6 +182,8 @@ local CARDS = {
         "Equip: +2/+1, Charge and Ambush."),
     Gear("ALC04", "alchemy", 225, "Flask of the Titans", 5, 2, 4, nil, "INV_Potion_62",
         "Equip: +2/+4 and Absorb.", { SHIELDED }),
+    Extra(Gear("ALC05", "alchemy", 200, "Catseye Draught", 1, 0, 2, { "truesight" }, "INV_Potion_36",
+        "Equip: +0/+2 and Truesight.")),
 
     -- COOKING
     Prayer("COK01", "cooking", 1, "Cooking Fire", "R", "Spell_Fire_Fire",

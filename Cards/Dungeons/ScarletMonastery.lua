@@ -22,10 +22,10 @@ TTS:AddCards({
     },
     ["SMO02"] = {
         id = "SMO02", name = "Scarlet Tracking Hound", cost = "{1}{G}", cmc = 2, color = "G", type = "Creature",
-        power = 3, toughness = 2, haste = true, isMob = true, isBoss = true, displayId = 2709,
+        power = 3, toughness = 2, haste = true, truesight = true, isMob = true, isBoss = true, displayId = 2709,
         zone = "Scarlet Monastery", creatureType = "Beast", faction = "Scarlet Crusade", npcId = 4304,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Charge."
+        text = "Charge. Truesight."
     },
     ["SMO03"] = {
         id = "SMO03", name = "Scarlet Monk", cost = "{2}{W}", cmc = 3, color = "W", type = "Creature",

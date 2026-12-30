@@ -93,10 +93,10 @@ TTS:AddCards({
     },
     ["HYJ13"] = {
         id = "HYJ13", name = "Felguard Sentinel", cost = "{3}{B}{B}", cmc = 5, color = "B", type = "Creature",
-        power = 5, toughness = 4, firstStrike = true, isMob = true, isBoss = true, displayId = 9129,
+        power = 5, toughness = 4, firstStrike = true, truesight = true, isMob = true, isBoss = true, displayId = 9129,
         zone = "Mount Hyjal", creatureType = "Demon", npcId = 249229,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Ambush."
+        text = "Ambush. Truesight."
     },
     ["HYJ14"] = {
         id = "HYJ14", name = "Blackthorne Outrunner", cost = "{4}{R}", cmc = 5, color = "R", type = "Creature",

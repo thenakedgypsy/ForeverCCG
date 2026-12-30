@@ -26,6 +26,7 @@ local function TypeOf(card)
     if card.type == "Creature" then return "Creature" end
     if card.type == "Settlement" then return "Settlement" end
     if card.subType == "Gear" then return "Gear" end
+    if card.type == "Trap" then return "Trap" end
     return "Spell"
 end
 
@@ -97,7 +98,7 @@ local function Build()
     F.search:HookScript("OnEditFocusGained", function() hint:Hide() end)
     F.search:HookScript("OnEditFocusLost", function(self) hint:SetShown(self:GetText() == "") end)
 
-    F.type = UI.Dropdown(F, 100, { { "all", "All types" }, { "Creature", "Denizens" }, { "Spell", "Spells" },
+    F.type = UI.Dropdown(F, 100, { { "all", "All types" }, { "Creature", "Denizens" }, { "Spell", "Spells" }, { "Trap", "Traps" },
         { "Settlement", "Settlements" }, { "Gear", "Gear" }, { "Prayer", "Prayers" } }, function(v)
         filter.type = v; F.list.offset = 0; Refresh()
     end)

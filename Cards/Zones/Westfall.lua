@@ -49,10 +49,10 @@ TTS:AddCards({
     },
     ["WES06"] = {
         id = "WES06", name = "Harvest Watcher", cost = "{2}{W}", cmc = 3, color = "W", type = "Creature",
-        power = 1, toughness = 7, defender = true, isMob = true, isBoss = true, displayId = 378,
+        power = 1, toughness = 7, defender = true, truesight = true, isMob = true, isBoss = true, displayId = 378,
         zone = "Westfall", creatureType = "Mechanical", npcId = 114,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Protection."
+        text = "Protection. Truesight."
     },
     ["WES07"] = {
         id = "WES07", name = "Defias Digger", cost = "{2}{B}{B}", cmc = 4, color = "B", type = "Creature",

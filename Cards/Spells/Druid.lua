@@ -87,4 +87,11 @@ TTS:AddCards({
         effect = { ops = { { op = "damage", to = "enemy_creatures", n = 3 },
             { op = "destroy", to = "enemy_creatures", only = { kw = "flying" } } } }
     },
+    ["DRU13"] = {
+        id = "DRU13", name = "Nature's Grasp", cost = "{1}{G}", cmc = 2, color = "G", type = "Trap", class = "Druid",
+        text = "When your opponent attacks, Freeze each attacker.",
+        art = "Interface\\Icons\\Spell_Nature_NaturesWrath",
+        trap = { on = "attack" },
+        effect = { ops = { { op = "freeze", to = "attackers" } } }
+    },
 })

@@ -421,12 +421,22 @@ TTS.Locale:OnReady(function() StaticPopupDialogs["TTS_PROFESSION_CREDIT"].text =
 -- =========================================================================
 -- TRAINERS
 -- =========================================================================
+-- Whether a profession's cards are all complete, not counting those added to it later
+-- (card.extraCard), so new cards never take the trainers away
+local function IsFinished(key)
+    local cards = cardsOf[key] or {}
+    for _, card in ipairs(cards) do
+        if not card.extraCard and Copies(card) < MAX_COPIES then return false end
+    end
+    return #cards > 0
+end
+
 -- How many primary professions have every card complete
 function Prof:FinishedPrimaries()
     Build()
     local n = 0
     for _, def in ipairs(TTS.PROFESSIONS or {}) do
-        if def.primary and not HasIncomplete(def.key) and #cardsOf[def.key] > 0 then n = n + 1 end
+        if def.primary and IsFinished(def.key) then n = n + 1 end
     end
     return n
 end

@@ -30,7 +30,7 @@ TTS:AddCards({
     ["STK03"] = {
         id = "STK03", name = "Targorr the Dread", cost = "{2}{R}{R}", cmc = 4, color = "R", type = "Creature",
         power = 6, toughness = 5, enrage = true, trample = true, isMob = true, isBoss = true, displayId = 517,
-        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", npcId = 1696,
+        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Blackrock" }, npcId = 1696,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Cleave. Enrage."
     },
@@ -44,14 +44,14 @@ TTS:AddCards({
     ["STK05"] = {
         id = "STK05", name = "Kam Deepfury", cost = "{2}{W}{W}", cmc = 4, color = "W", type = "Creature",
         power = 4, toughness = 7, support = true, isMob = true, isBoss = true, displayId = 825,
-        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", npcId = 1666,
+        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Dark Iron" }, npcId = 1666,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Support."
     },
     ["STK06"] = {
         id = "STK06", name = "Hamhock", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
         power = 7, toughness = 8, isMob = true, isBoss = true, displayId = 3250,
-        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", npcId = 1717,
+        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Ogre" }, npcId = 1717,
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
         text = ""
     },
@@ -59,7 +59,7 @@ TTS:AddCards({
         dropChance = { 100, 25, 12, 6 }, rareSpawn = true,   -- rare spawn: normal rates
         id = "STK07", name = "Bruegal Ironknuckle", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
         power = 6, toughness = 6, firstStrike = true, isMob = true, isBoss = true, displayId = 2142,
-        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", npcId = 1720,
+        zone = "The Stockade", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Dark Iron" }, npcId = 1720,
         anthem = { tag = "zone", value = "The Stockade", p = 1, t = 1 },
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Ambush. Other Stockade denizens you control get +1/+1."

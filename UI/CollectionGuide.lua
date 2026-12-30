@@ -100,9 +100,11 @@ local searchText = ""
 local function Matches(card)
     if searchText == "" then return true end
     local function Has(s) return type(s) == "string" and s:lower():find(searchText, 1, true) ~= nil end
+    for _, f in ipairs(TTS:CardFactions(card)) do
+        if Has(f) or Has(Loc:Term("faction", f)) then return true end
+    end
     return Has(TTS:CardName(card)) or Has(card.name)
         or (card.creatureType and (Has(card.creatureType) or Has(Loc:Term("creatureType", card.creatureType))))
-        or (card.faction and (Has(card.faction) or Has(Loc:Term("faction", card.faction))))
 end
 
 -- The places of a tab ("zones", "dungeons" or "hearths"): A-Z by their shown name, the
@@ -195,7 +197,7 @@ local places = {}
 local Refresh
 local shownZone                        -- the zone whose cards are listed (nil for All and the hearth sets)
 
-local TYPE_LABEL = { Creature = "db.creatures", Spell = "db.spells", Settlement = "db.settlements", Gear = "db.gear", Prayer = "db.prayers" }
+local TYPE_LABEL = { Creature = "db.creatures", Spell = "db.spells", Trap = "db.traps", Settlement = "db.settlements", Gear = "db.gear", Prayer = "db.prayers" }
 
 -- Whether a card is listed in a zone other than its own (its creature is also found there)
 local function Visiting(card)
@@ -203,7 +205,7 @@ local function Visiting(card)
 end
 
 -- Sorted by zone, one place's own cards are split into sections, in this order
-local SECTION_ORDER = { Creature = 1, Gear = 2, Settlement = 3, Spell = 4, Prayer = 5 }
+local SECTION_ORDER = { Creature = 1, Gear = 2, Settlement = 3, Spell = 4, Trap = 4.5, Prayer = 5 }
 
 -- The heading a card goes under in the current sort
 local function GroupLabel(card)

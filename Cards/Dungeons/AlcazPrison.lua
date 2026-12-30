@@ -113,7 +113,7 @@ TTS:AddCards({
     ["ALZ14"] = {
         id = "ALZ14", name = "Katerina the Cleaner", cost = "{2}{B}{B}", cmc = 4, color = "B", type = "Creature",
         power = 4, toughness = 3, deathtouch = true, firstStrike = true, isMob = true, isBoss = true, displayId = 2317,
-        zone = "Alcaz Prison", creatureType = "Humanoid", npcId = 257016,
+        zone = "Alcaz Prison", creatureType = "Humanoid", faction = "Defias", npcId = 257016,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Ambush. Execute."
     },
@@ -129,7 +129,7 @@ TTS:AddCards({
         id = "ALZ16", name = "The Questioner", cost = "{3}{B}{B}", cmc = 5, color = "B", type = "Creature",
         power = 4, toughness = 6, lifelink = true, isMob = true, isBoss = true, displayId = 140092,
         etb = { target = "enemy_creature", ops = { { op = "freeze", to = "target" } } },
-        zone = "Alcaz Prison", creatureType = "Humanoid", npcId = 256236,
+        zone = "Alcaz Prison", creatureType = "Humanoid", faction = "Defias", npcId = 256236,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Leech. Arrival: Freeze target enemy denizen."
     },

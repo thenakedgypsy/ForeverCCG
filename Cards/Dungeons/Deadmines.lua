@@ -22,10 +22,10 @@ TTS:AddCards({
     },
     ["DMS02"] = {
         id = "DMS02", name = "Defias Watchman", cost = "{1}{W}", cmc = 2, color = "W", type = "Creature",
-        power = 2, toughness = 4, reach = true, support = true, isMob = true, isBoss = true, displayId = 184,
+        power = 2, toughness = 4, reach = true, support = true, truesight = true, isMob = true, isBoss = true, displayId = 184,
         zone = "The Deadmines", creatureType = "Humanoid", faction = "Defias", npcId = 1725,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Support. Ranged."
+        text = "Support. Ranged. Truesight."
     },
     ["DMS03"] = {
         id = "DMS03", name = "Goblin Engineer", cost = "{1}{R}", cmc = 2, color = "R", type = "Creature",
@@ -58,14 +58,14 @@ TTS:AddCards({
     ["DMS07"] = {
         id = "DMS07", name = "Rhahk'Zor", cost = "{2}{R}{R}", cmc = 4, color = "R", type = "Creature",
         power = 6, toughness = 6, isMob = true, isBoss = true, displayId = 14403,
-        zone = "The Deadmines", creatureType = "Humanoid", faction = "Defias", npcId = 644,
+        zone = "The Deadmines", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Ogre" }, npcId = 644,
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
         text = ""
     },
     ["DMS08"] = {
         id = "DMS08", name = "Sneed's Shredder", cost = "{3}{R}", cmc = 4, color = "R", type = "Creature",
         power = 4, toughness = 4, isMob = true, isBoss = true, displayId = 1269,
-        zone = "The Deadmines", creatureType = "Mechanical", npcId = 642,
+        zone = "The Deadmines", creatureType = "Mechanical", faction = "Defias", npcId = 642,
         onDeath = { ops = { { op = "token", id = "TOK07", n = 1 } } },   -- Sneed climbs out of the wreck
         dropsFrom = { npcId = 643, card = "TOK07" },   -- copies drop from Sneed (the pilot), not the shredder
         modelCam = { zoom = 0.62, camScale = 1.16, z = -0.13, rotation = 0.15 },
@@ -74,7 +74,7 @@ TTS:AddCards({
     ["DMS09"] = {
         id = "DMS09", name = "Cookie", cost = "{2}{U}{U}", cmc = 4, color = "U", type = "Creature",
         power = 5, toughness = 6, lifelink = true, isMob = true, isBoss = true, displayId = 1305,
-        zone = "The Deadmines", creatureType = "Humanoid", faction = "Defias", npcId = 645,
+        zone = "The Deadmines", creatureType = "Humanoid", faction = "Defias", moreFactions = { "Murloc" }, npcId = 645,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Leech."
     },

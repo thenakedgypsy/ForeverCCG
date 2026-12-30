@@ -323,7 +323,7 @@ function H:BuildCard(id, info)
 end
 
 -- Keywords in the order the rules text lists them (the class's own first)
-local KEYWORD_ORDER = { "flying", "reach", "haste", "vigilance", "firstStrike", "deathtouch", "lifelink",
+local KEYWORD_ORDER = { "flying", "reach", "truesight", "haste", "vigilance", "firstStrike", "deathtouch", "lifelink",
     "trample", "hexproof", "shielded", "unblockable", "bulwark", "enrage", "support" }
 
 -- "Unique. Charge, Ambush, Shield Wall 2. Arrival: ...", in the chosen language

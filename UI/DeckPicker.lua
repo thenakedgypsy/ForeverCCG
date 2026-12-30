@@ -33,10 +33,10 @@ TTS.DeckPicker = P
 local ROW_H = 28
 local CHECK_H = 24          -- each tick box under the decks (Open's checks)
 local MAX_CHECKS = 4
-local slots = TTS.MAX_DECK_SLOTS or 3
-local BASE_H = 126 + slots * ROW_H
+local MAX_ROWS = 8          -- decks shown at a time (the list scrolls past that)
+local BASE_H = 126
 
-P:SetSize(320, BASE_H)
+P:SetSize(320, BASE_H + 3 * ROW_H)
 P:SetPoint("CENTER", 0, 60)
 -- Over every window (DIALOG), under the popups (FULLSCREEN_DIALOG): a window that opens while
 -- a deck is being picked (the solo map, back from a match result accepted late) can't cover it
@@ -67,9 +67,20 @@ local selected = nil
 local request = nil      -- the options passed to Open
 local deadline = nil
 
-local function Refresh()
-    for i, row in ipairs(rows) do
-        local deck = TTS_SavedDecks and TTS_SavedDecks[i]
+local Refresh
+local scroll = TTS.CreateListScroll(P, function() Refresh() end)   -- UI\DeckMenu.lua
+scroll:SetPoint("TOPRIGHT", P, "TOPRIGHT", -13, -56)
+P:EnableMouseWheel(true)
+P:SetScript("OnMouseWheel", function(_, delta) scroll:Wheel(delta) end)
+
+function Refresh(offset)
+    local decks = TTS_SavedDecks or {}
+    local first = scroll:Fit(#decks, MAX_ROWS, offset)
+    for n, row in ipairs(rows) do
+        local i = first + n
+        local deck = decks[i]
+        row.index = i
+        row:SetShown(deck ~= nil)
         local count = TTS:DeckCardCount(deck)
         local ok = TTS:IsDeckPlayable(deck)
         row.name:SetText((ok and GOLD or "|cFF888888") .. ((deck and deck.name) or "?") .. "|r")
@@ -79,10 +90,10 @@ local function Refresh()
     end
 end
 
-for i = 1, slots do
+for n = 1, MAX_ROWS do
     local row = CreateFrame("Button", nil, P, backdropTemplate)
     row:SetSize(276, ROW_H - 4)
-    row:SetPoint("TOP", P, "TOP", 0, -56 - (i - 1) * ROW_H)
+    row:SetPoint("TOP", P, "TOP", 0, -56 - (n - 1) * ROW_H)
     row:SetBackdrop({
         bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -112,23 +123,24 @@ for i = 1, slots do
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
 
-    row:SetScript("OnClick", function()
-        selected = i
+    row:SetScript("OnClick", function(self)
+        selected = self.index
         Refresh()
     end)
-    row:SetScript("OnDoubleClick", function()
-        selected = i
+    row:SetScript("OnDoubleClick", function(self)
+        selected = self.index
         P:Confirm()
     end)
-    rows[i] = row
+    rows[n] = row
 end
+P.rows, P.scroll = rows, scroll
 
--- Tick boxes under the decks, for the options a game starts with (Open's checks)
+-- Tick boxes under the decks, for the options a game starts with (Open's checks, which also
+-- puts them under the last row)
 local checks = {}
 for i = 1, MAX_CHECKS do
     local cb = CreateFrame("CheckButton", nil, P, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
-    cb:SetPoint("TOPLEFT", P, "TOPLEFT", 26, -56 - slots * ROW_H - 4 - (i - 1) * CHECK_H)
     cb.label = P:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     cb.label:SetPoint("LEFT", cb, "RIGHT", 2, 1)
     cb:Hide()
@@ -205,8 +217,8 @@ function P:Open(opts)
     if TTS:IsDeckPlayable(TTS_SavedDecks and TTS_SavedDecks[TTS_ActiveDeckIndex]) then
         selected = TTS_ActiveDeckIndex
     else
-        for i = 1, slots do
-            if TTS:IsDeckPlayable(TTS_SavedDecks and TTS_SavedDecks[i]) then selected = i break end
+        for i, deck in ipairs(TTS_SavedDecks or {}) do
+            if TTS:IsDeckPlayable(deck) then selected = i break end
         end
     end
 
@@ -218,10 +230,14 @@ function P:Open(opts)
     playBtn:SetPoint("BOTTOM", P, "BOTTOM", deadline and 0 or -60, 36)
     subtitle:SetText(request.opponent and L("picker.vs", request.opponent) or "")
     countdown:SetText("")
-    -- Its tick boxes, the window growing to fit them
+    -- The decks and its tick boxes, the window growing to fit them
+    local listH = math.min(#(TTS_SavedDecks or {}), MAX_ROWS) * ROW_H
+    scroll:SetHeight(math.max(1, listH - 4))
     local specs = request.checks or {}
     for i, cb in ipairs(checks) do
         local spec = specs[i]
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPLEFT", P, "TOPLEFT", 26, -56 - listH - 4 - (i - 1) * CHECK_H)
         cb:SetShown(spec ~= nil)
         cb.label:SetShown(spec ~= nil)
         if spec then
@@ -230,8 +246,8 @@ function P:Open(opts)
             cb:SetHitRectInsets(0, -(cb.label:GetStringWidth() + 4), 0, 0)
         end
     end
-    self:SetHeight(BASE_H + math.min(#specs, MAX_CHECKS) * CHECK_H + (#specs > 0 and 4 or 0))
-    Refresh()
+    self:SetHeight(BASE_H + listH + math.min(#specs, MAX_CHECKS) * CHECK_H + (#specs > 0 and 4 or 0))
+    Refresh(scroll:Reveal(selected or 1, MAX_ROWS))
     self:Show()
     self:Raise()
 end

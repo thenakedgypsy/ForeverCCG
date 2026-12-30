@@ -86,4 +86,12 @@ TTS:AddCards({
         art = "Interface\\Icons\\Spell_Shadow_RainOfFire",
         effect = { ops = { { op = "damage", to = "all_creatures", n = 4 } } }
     },
+    ["WLK13"] = {
+        id = "WLK13", name = "Hellfire", cost = "{2}{R}", cmc = 3, color = "R", type = "Sorcery", class = "Warlock",
+        text = "Destroy your opponent's Traps. Deal 1 damage to each denizen and each player.",
+        art = "Interface\\Icons\\Spell_Fire_Incinerate",
+        noTraps = true,   -- sets off none itself (Engine\Traps.lua)
+        effect = { ops = { { op = "destroyTraps" }, { op = "damage", to = "all_creatures", n = 1 },
+            { op = "damage", to = "enemy_player", n = 1 }, { op = "damage", to = "self_player", n = 1 } } }
+    },
 })

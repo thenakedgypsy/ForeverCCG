@@ -79,7 +79,7 @@ TTS:AddCards({
         dropChance = { 100, 25, 12, 6 }, rareSpawn = true,   -- rare spawn: normal rates
         id = "STV10", name = "Lord Sakrasis", cost = "{5}{U}{U}", cmc = 7, color = "U", type = "Creature",
         power = 9, toughness = 9, hexproof = true, isMob = true, isNamed = true, isBoss = true, displayId = 4910,
-        zone = "Stranglethorn Vale", creatureType = "Humanoid", npcId = 2541,
+        zone = "Stranglethorn Vale", creatureType = "Humanoid", faction = "Naga", npcId = 2541,
         modelCam = { zoom = 0.58, camScale = 1.20, z = -0.14, rotation = 0.15 },
         text = "Anti-Magic."
     },

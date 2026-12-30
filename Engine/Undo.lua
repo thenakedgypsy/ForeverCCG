@@ -76,7 +76,11 @@ local function RestoreSnapshot(self, snap)
     self.blockingState = nil
 end
 
+-- What an UNDO_REQUEST calls a Trap: the opponent must not learn which one it is
+local HIDDEN_TRAP = "TRAP"
+
 local function CardName(cardId)
+    if cardId == HIDDEN_TRAP then return L("trap.hidden") end
     local card = TTS.Cards[cardId]
     return card and TTS:CardName(card) or cardId or L("side.card")
 end
@@ -158,6 +162,7 @@ function E:CanUndo()
     local u = self.undo
     if self:CanUndoCombat() then return true end
     if not self.inMatch then return false, L("undo.noMatch") end
+    if self.trapWait then return false, L("undo.waiting", self.opponent or L("undo.yourOpponent")) end
     if not self.isMyTurn then return false, L("undo.notYourTurn") end
     if not u then return false, L("undo.nothing") end
     if u.pending then return false, L("undo.waiting", self.opponent or L("undo.yourOpponent")) end
@@ -176,8 +181,10 @@ function E:UndoCardName()
     return self.undo and CardName(self.undo.cardId)
 end
 
--- True (and says so) while our undo request waits for the opponent: the board is frozen
+-- True (and says so) while our undo request waits for the opponent, or a play of ours for
+-- their Traps (Traps.lua): the board is frozen
 function E:UndoBlocksAction()
+    if self:TrapBlocksAction() then return true end
     if self.undo and self.undo.pending then
         self:Log(L("undo.waitingAnswer", self.opponent or L("undo.yourOpponent")), "ERROR")
         return true
@@ -212,7 +219,8 @@ function E:RequestUndo()
     end
 
     u.pending = true
-    TTS.Net:Send(self.opponent, string.format("ACTION:UNDO_REQUEST:%d:%s", u.seq, u.cardId))
+    TTS.Net:Send(self.opponent, string.format("ACTION:UNDO_REQUEST:%d:%s", u.seq,
+        TTS.Cards[u.cardId] and TTS.Cards[u.cardId].type == "Trap" and HIDDEN_TRAP or u.cardId))
     self:Log(L("undo.asked", self.opponent, CardName(u.cardId)), "SYSTEM")
     self:RefreshUI()
 

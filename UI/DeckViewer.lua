@@ -17,12 +17,12 @@ local DB = TTS.DeckBuilderFrame
 -- DECK VIEWER
 -- Shows a deck: one of yours (Share Deck in the Deckbuilder), one linked in chat, or one from
 -- a pasted code (Import Deck). From it the deck can be linked, copied as a code, or saved to
--- a deck slot with the copies of its cards you own.
+-- your own decks (a new one, or over one of them) with the copies of its cards you own.
 -- Links work as card links do (UI\CardLinks.lua): the deck travels in chat as plain text, its
 -- tag (Core\DeckCode.lua), and a chat filter turns that into a gold [Deck: <name>] link
 -- (|Hgarrmission:ForeverCCG:deck:<code>:<name>|h). The whole deck is in the link, so it opens
 -- even when its sender has logged out.
---   TTS:ShowDeck(name, cards, unknown, slot)   slot: the deck slot it's from, if it's yours
+--   TTS:ShowDeck(name, cards, unknown, slot)   slot: its place in your decks, if it's yours
 --   TTS:LinkDeck(name, cards)                  puts it in the chat box, opening one if needed
 -- =========================================================================
 local LINK_PREFIX = "garrmission:ForeverCCG:deck:"
@@ -31,8 +31,7 @@ local NAME_LETTERS = 24      -- as the Deckbuilder's rename popup
 
 local GOLD, GREY, GREEN, RED = "|cFFFFD200", "|cFF8A8A8A", "|cFF33DD33", "|cFFFF4444"
 local PAD, LIST_W, LIST_H, ROW_H, COL_GAP = 20, 344, 388, 15, 8
-local SLOTS = TTS.MAX_DECK_SLOTS
-local GROUP_ORDER = { "Creature", "Spell", "Settlement", "Gear", "Prayer" }
+local GROUP_ORDER = { "Creature", "Spell", "Trap", "Settlement", "Gear", "Prayer" }
 local SPHERE_RGB = {
     W = { 1.00, 0.82, 0.00 }, U = { 0.40, 0.73, 1.00 }, B = { 0.60, 0.40, 1.00 },
     R = { 1.00, 0.27, 0.27 }, G = { 0.27, 1.00, 0.27 },
@@ -167,7 +166,7 @@ local function CreateButton(parent, w, key, tipTitle, tipText)
     return b
 end
 
--- What's shown: { name, cards, unknown, slot, code = the link's it came from,
+-- What's shown: { name, cards, unknown, source = the deck of yours it is, code = the link's it came from,
 -- mine = the cards as you could build it }
 local shown
 
@@ -301,15 +300,14 @@ local function RefreshList()
 end
 
 -- =========================================================================
--- SAVING TO A DECK SLOT
+-- SAVING IT TO YOUR DECKS
 -- =========================================================================
-local slotBtns = {}
-
 local function InMatch()
     return (TTS.Engine and TTS.Engine.inMatch) or (TTS.DeckPicker and TTS.DeckPicker:IsPending())
 end
 
-local function SaveTo(slot, deck)
+-- target: the deck of yours to replace, or nil for a new one
+local function SaveTo(target, deck)
     if InMatch() then
         Print(L("deckview.inMatch"))
         return
@@ -321,8 +319,15 @@ local function SaveTo(slot, deck)
         Print(L("deckview.ownNone"))
         return
     end
+    local slot
+    if target then
+        slot = TTS:DeckIndex(target)
+        if not slot then return end   -- deleted since it was picked
+        if DB.BreaksLastPlayableDeck(target, count) then return end   -- (says so itself)
+    else
+        slot = TTS:AddDeck()
+    end
     local saved = TTS_SavedDecks[slot]
-    if DB.BreaksLastPlayableDeck(saved, count) then return end   -- (says so itself)
     saved.cards = cards
     if deck.name ~= "" then saved.name = CutLetters(deck.name, NAME_LETTERS) end
     TTS_ActiveDeckIndex = slot
@@ -345,7 +350,7 @@ TTS.Dialog:Register("TTS_REPLACE_DECK", {
     text = "%s",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function(_, data) if data then SaveTo(data.slot, data.deck) end end,
+    OnAccept = function(_, data) if data then SaveTo(data.target, data.deck) end end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
@@ -356,27 +361,27 @@ local saveLabel = V:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 saveLabel:SetPoint("TOPLEFT", stats.frame, "BOTTOMLEFT", 2, -8)
 Loc:Bind(saveLabel, "deckview.saveTo")
 
-local SLOT_W = math.floor((LIST_W - (SLOTS - 1) * 7) / SLOTS)
-for i = 1, SLOTS do
-    local b = CreateButton(V, SLOT_W, nil, "deckview.saveTip", "deckview.saveTip.desc")
-    b:SetPoint("TOPLEFT", stats.frame, "BOTTOMLEFT", (i - 1) * (SLOT_W + 7), -24)
-    -- Own name text: the button's built-in text would run past its edges
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.label:SetPoint("LEFT", 9, 0)
-    b.label:SetPoint("RIGHT", -9, 0)
-    b.label:SetWordWrap(false)
-    b:SetScript("OnClick", function()
-        TTS:EnsureDeckSlots()
+local SAVE_W = math.floor((LIST_W - 7) / 2)
+local newBtn = CreateButton(V, SAVE_W, "deckview.saveNew", "deckview.saveNew", "deckview.saveNew.desc")
+newBtn:SetPoint("TOPLEFT", stats.frame, "BOTTOMLEFT", 0, -24)
+newBtn:SetScript("OnClick", function() SaveTo(nil, shown) end)
+V.saveNewBtn = newBtn
+
+local overBtn = CreateButton(V, SAVE_W, "deckview.saveOver", "deckview.saveOver", "deckview.saveOver.desc")
+overBtn:SetPoint("TOPRIGHT", stats.frame, "BOTTOMRIGHT", 0, -24)
+V.saveOverBtn = overBtn
+TTS.DeckMenu:Attach(overBtn, {
+    disabled = function(i) return TTS_SavedDecks[i] == shown.source end,   -- not over itself
+    onPick = function(i)
         local target = TTS_SavedDecks[i]
         local count = TTS:DeckCardCount(target)
         if count == 0 then
-            SaveTo(i, shown)
+            SaveTo(target, shown)
         else
-            TTS.Dialog:Popup("TTS_REPLACE_DECK", L("deckview.replace", target.name, count), nil, { slot = i, deck = shown })
+            TTS.Dialog:Popup("TTS_REPLACE_DECK", L("deckview.replace", target.name, count), nil, { target = target, deck = shown })
         end
-    end)
-    slotBtns[i] = b
-end
+    end,
+})
 
 -- =========================================================================
 -- SHARING
@@ -410,15 +415,11 @@ function V:Refresh()
 
     RefreshList()
     stats:Update(shown.cards)
-    for i, b in ipairs(slotBtns) do
-        local isSource = (i == shown.slot)   -- not over itself
-        b.label:SetText((isSource and GREY or GOLD) .. TTS_SavedDecks[i].name .. "|r")
-        b:SetEnabled(not isSource)
-    end
 end
 
 function TTS:ShowDeck(name, cards, unknown, slot)
-    local deck = { name = DC:CleanName(name), cards = {}, unknown = unknown or 0, slot = slot }
+    local deck = { name = DC:CleanName(name), cards = {}, unknown = unknown or 0,
+        source = slot and TTS_SavedDecks[slot] or nil }
     for id, count in pairs(cards or {}) do
         if TTS.Cards[id] and count > 0 then deck.cards[id] = count end
     end
@@ -478,10 +479,9 @@ do
     local shareBtn = CreateButton(DB, 96, "deckview.share", "deckview.share", "deckview.share.desc")
     shareBtn:SetPoint("RIGHT", importBtn, "LEFT", -4, 0)
     shareBtn:SetScript("OnClick", function() TTS:ShareDeck(TTS_ActiveDeckIndex) end)
-    -- Smart Build is off until 1.7: turn these three lines back on, and its line in the toc
-    -- local smartBtn = CreateButton(DB, 96, "smart.button", "smart.button", "smart.button.desc")   -- UI\SmartDeck.lua
-    -- smartBtn:SetPoint("RIGHT", shareBtn, "LEFT", -4, 0)
-    -- smartBtn:SetScript("OnClick", function() TTS:ToggleSmartWizard() end)
+    local wizardBtn = CreateButton(DB, 140, "wiz.button", "wiz.button", "wiz.button.desc")   -- UI\DeckWizard.lua
+    wizardBtn:SetPoint("RIGHT", shareBtn, "LEFT", -4, 0)
+    wizardBtn:SetScript("OnClick", function() TTS:ToggleDeckWizard() end)
 end
 
 -- =========================================================================

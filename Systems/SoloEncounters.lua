@@ -433,6 +433,7 @@ local AI_SPELL_OPS = { damage = true, dot = true, destroy = true, freeze = true,
     hot = true, buff = true, shield = true, draw = true, raise = true, tuck = true, shielded = true, raze = true }
 
 local function IsAIFriendlySpell(card)
+    if card.type == "Trap" then return true end   -- (set and left to go off: Engine\Traps.lua)
     if card.type ~= "Sorcery" or not card.effect or not card.effect.ops then return false end
     if card.isGift or card.isProfession then return false end   -- Gear is the zone's own (ZONE_GEAR_COPIES), not a class spell
     for _, op in ipairs(card.effect.ops) do
@@ -443,6 +444,7 @@ local function IsAIFriendlySpell(card)
 end
 
 local function IsRemovalSpell(card)
+    if card.type == "Trap" then return false end   -- (the opponent decides whether it hits anything)
     for _, op in ipairs(card.effect.ops) do
         if (op.op == "damage" or op.op == "destroy" or op.op == "tuck" or op.op == "freeze")
             and (op.to == "target" or op.to == "enemy_creatures") then

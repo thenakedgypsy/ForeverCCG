@@ -75,15 +75,22 @@ TTS:AddCards({
     },
     -- Level 55 and 60 (tiers 11 and 12): removal and a board reset
     ["MAG11"] = {
-        id = "MAG11", name = "Counterspell", cost = "{2}{U}{U}", cmc = 4, color = "U", type = "Sorcery", class = "Mage",
-        text = "Put target denizen on top of its owner's deck.",
+        id = "MAG11", name = "Counterspell", cost = "{1}{U}{U}", cmc = 3, color = "U", type = "Trap", class = "Mage",
+        text = "When your opponent casts a spell, counter it.",
         art = "Interface\\Icons\\Spell_Frost_IceShock",
-        effect = { target = "creature", ops = { { op = "tuck", to = "target" } } }
+        trap = { on = "spell", counter = true }
     },
     ["MAG12"] = {
         id = "MAG12", name = "Arcane Explosion", cost = "{3}{U}{U}", cmc = 5, color = "U", type = "Sorcery", class = "Mage",
         text = "Return each denizen that costs 3 or less to its owner's hand.",
         art = "Interface\\Icons\\Spell_Nature_WispSplode",
         effect = { ops = { { op = "bounce", to = "all_creatures", only = { maxCmc = 3 } } } }
+    },
+    ["MAG13"] = {
+        id = "MAG13", name = "Detect Magic", cost = "{U}", cmc = 1, color = "U", type = "Sorcery", class = "Mage",
+        text = "Destroy your opponent's oldest Trap. Draw 1.",
+        art = "Interface\\Icons\\Spell_Holy_Dizzy",
+        noTraps = true,   -- sets off none itself (Engine\Traps.lua)
+        effect = { ops = { { op = "destroyTraps", n = 1 }, { op = "draw", n = 1 } } }
     },
 })

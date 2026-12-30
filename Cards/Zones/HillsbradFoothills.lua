@@ -42,10 +42,10 @@ TTS:AddCards({
     },
     ["HIL05"] = {
         id = "HIL05", name = "Syndicate Watchman", cost = "{2}{W}", cmc = 3, color = "W", type = "Creature",
-        power = 2, toughness = 3, support = true, isMob = true, isBoss = true, displayId = 3623,
+        power = 2, toughness = 3, support = true, truesight = true, isMob = true, isBoss = true, displayId = 3623,
         zone = "Hillsbrad Foothills", creatureType = "Humanoid", faction = "Syndicate", npcId = 2261,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Support."
+        text = "Support. Truesight."
     },
     ["HIL06"] = {
         id = "HIL06", name = "Vicious Gray Bear", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",
@@ -79,7 +79,7 @@ TTS:AddCards({
         id = "HIL10", name = "Zalas Witherbark", cost = "{5}{R}{R}", cmc = 7, color = "R", type = "Creature",
         power = 9, toughness = 9, trample = true, isMob = true, isNamed = true, isBoss = true, displayId = 4003,
         dropChance = { 100, 100, 50, 25 },   -- long respawn (about 60h)
-        zone = "Arathi Highlands", creatureType = "Humanoid", npcId = 2605,
+        zone = "Arathi Highlands", creatureType = "Humanoid", faction = "Troll", npcId = 2605,
         modelCam = { zoom = 0.58, camScale = 1.19, z = -0.14, rotation = 0.15 },
         text = "Cleave."
     },

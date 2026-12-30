@@ -40,7 +40,7 @@ TTS:AddCards({
     ["KRD04"] = {
         id = "KRD04", name = "Krol'dok Shaman", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",
         power = 2, toughness = 4, support = true, isMob = true, isBoss = true, displayId = 326,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 257888,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 257888,
         anthem = { tag = "faction", value = "Ogre", p = 1 },
         modelCam = { zoom = 0.70, camScale = 1.10, z = -0.15, rotation = 0.15 },
         text = "Support. Other Ogres you control get +1/+0."
@@ -48,14 +48,14 @@ TTS:AddCards({
     ["KRD05"] = {
         id = "KRD05", name = "Krol'dok Brute", cost = "{2}{R}", cmc = 3, color = "R", type = "Creature",
         power = 4, toughness = 3, trample = true, isMob = true, isBoss = true, displayId = 1045,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 258687,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 258687,
         modelCam = { zoom = 0.70, camScale = 1.10, z = -0.15, rotation = 0.15 },
         text = "Cleave."
     },
     ["KRD06"] = {
         id = "KRD06", name = "Krol'dok Centurion", cost = "{3}{R}", cmc = 4, color = "R", type = "Creature",
         power = 4, toughness = 5, bulwark = 2, isMob = true, isBoss = true, displayId = 11571,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 257885,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 257885,
         modelCam = { zoom = 0.70, camScale = 1.10, z = -0.15, rotation = 0.15 },
         text = "Shield Wall 2."
     },
@@ -63,7 +63,7 @@ TTS:AddCards({
     ["KRD07"] = {
         id = "KRD07", name = "Slavecrusher Grox", cost = "{2}{R}{R}", cmc = 4, color = "R", type = "Creature",
         power = 5, toughness = 4, trample = true, enrage = true, isMob = true, isBoss = true, displayId = 141217,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 258966,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 258966,
         modelCam = { zoom = 0.70, camScale = 1.10, z = -0.15, rotation = 0.15 },
         text = "Cleave. Enrage."
     },
@@ -86,7 +86,7 @@ TTS:AddCards({
     ["KRD10"] = {
         id = "KRD10", name = "Nar'gurk", cost = "{3}{R}{R}", cmc = 5, color = "R", type = "Creature",
         power = 6, toughness = 5, trample = true, isMob = true, isBoss = true, displayId = 141215,
-        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", npcId = 258964,
+        zone = "Krol'dok Stronghold", creatureType = "Humanoid", faction = "Ogre", moreFactions = { "Twilight's Hammer" }, npcId = 258964,
         modelCam = { zoom = 0.70, camScale = 1.10, z = -0.15, rotation = 0.15 },
         text = "Cleave."
     },

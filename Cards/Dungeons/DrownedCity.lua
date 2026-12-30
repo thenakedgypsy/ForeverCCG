@@ -104,10 +104,10 @@ TTS:AddCards({
     },
     ["TDC13"] = {
         id = "TDC13", name = "Deathless Watcher", cost = "{2}{B}", cmc = 3, color = "B", type = "Creature",
-        power = 3, toughness = 3, reach = true, isMob = true, isBoss = true, displayId = 142246,
+        power = 3, toughness = 3, reach = true, truesight = true, isMob = true, isBoss = true, displayId = 142246,
         zone = "The Drowned City", creatureType = "Undead", npcId = 260205,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
-        text = "Ranged."
+        text = "Ranged. Truesight."
     },
     ["TDC14"] = {
         id = "TDC14", name = "Deathless Guardian", cost = "{3}{W}", cmc = 4, color = "W", type = "Creature",

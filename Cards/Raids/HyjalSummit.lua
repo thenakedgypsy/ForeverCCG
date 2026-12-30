@@ -216,10 +216,10 @@ TTS:AddCards({
     -- (270731 is Elder Minderel's helper, who freezes him in his fight)
     ["HYS24"] = {
         id = "HYS24", name = "Blackthorne Sentinel", cost = "{2}{W}", cmc = 3, color = "W", type = "Creature",
-        power = 2, toughness = 3, vigilance = true, isMob = true, isBoss = true, packOnly = true, displayId = 139672,
+        power = 2, toughness = 3, vigilance = true, truesight = true, isMob = true, isBoss = true, packOnly = true, displayId = 139672,
         zone = ZONE, creatureType = "Humanoid", faction = "Blackthorne Pact", npcId = 256481, npcIds = { 265271, 270731 },
         modelCam = CAM,
-        text = "Vigilant."
+        text = "Vigilant. Truesight."
     },
     ["HYS25"] = {
         id = "HYS25", name = "Blackthorne Huntress", cost = "{2}{G}", cmc = 3, color = "G", type = "Creature",

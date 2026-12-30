@@ -361,6 +361,14 @@ local function DeckIsEmpty(deck)
     return not (type(deck) == "table" and type(deck.cards) == "table" and next(deck.cards))
 end
 
+-- Whether two decks hold the same cards
+local function SameCards(a, b)
+    if DeckIsEmpty(a) or DeckIsEmpty(b) then return false end
+    for id, n in pairs(a.cards) do if b.cards[id] ~= n then return false end end
+    for id in pairs(b.cards) do if not a.cards[id] then return false end end
+    return true
+end
+
 -- Lists that don't merge key by key
 local MERGE = {
     -- Hero talents, per class, in milestone order (Systems\Hero.lua): each class keeps the
@@ -374,11 +382,22 @@ local MERGE = {
         end
         return cur
     end,
-    -- Current decks stay; the code's fill only the slots that are empty
+    -- Current decks stay; the code's go in the empty ones, then after the rest. One that's
+    -- already here card for card isn't added again.
     TTS_SavedDecks = function(cur, inc)
         if type(cur) ~= "table" then return inc end
-        for i, deck in pairs(type(inc) == "table" and inc or {}) do
-            if DeckIsEmpty(cur[i]) and not DeckIsEmpty(deck) then cur[i] = deck end
+        local places = {}
+        for i in pairs(type(inc) == "table" and inc or {}) do
+            if type(i) == "number" then places[#places + 1] = i end
+        end
+        table.sort(places)
+        for _, i in ipairs(places) do
+            local deck, place, known = inc[i], nil, DeckIsEmpty(inc[i])
+            for j, have in ipairs(cur) do
+                if SameCards(have, deck) then known = true end
+                if not place and DeckIsEmpty(have) then place = j end
+            end
+            if not known then cur[place or #cur + 1] = deck end
         end
         return cur
     end,

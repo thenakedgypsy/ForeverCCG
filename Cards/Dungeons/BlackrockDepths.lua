@@ -59,7 +59,7 @@ TTS:AddCards({
         id = "BRD07", name = "High Interrogator Gerstahn", cost = "{2}{B}{B}", cmc = 4, color = "B", type = "Creature",
         power = 4, toughness = 6, deathtouch = true, isMob = true, isBoss = true, displayId = 8761,
         etb = { target = "enemy_creature", ops = { { op = "destroy", to = "target", only = { maxPower = 3 } } } },
-        zone = "Blackrock Depths", creatureType = "Humanoid", faction = "Dark Iron", npcId = 9018,
+        zone = "Blackrock Depths", creatureType = "Humanoid", faction = "Dark Iron", moreFactions = { "Twilight's Hammer" }, npcId = 9018,
         modelCam = { zoom = 0.80, camScale = 1.00, z = -0.10, rotation = 0.15 },
         text = "Execute. Arrival: Destroy target enemy denizen with power 3 or less."
     },

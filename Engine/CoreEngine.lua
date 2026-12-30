@@ -93,8 +93,8 @@ end
 
 function TTS:PlayableDeckCount()
     local n = 0
-    for i = 1, TTS.MAX_DECK_SLOTS or #(TTS_SavedDecks or {}) do
-        if TTS:IsDeckPlayable(TTS_SavedDecks and TTS_SavedDecks[i]) then n = n + 1 end
+    for _, deck in pairs(TTS_SavedDecks or {}) do
+        if TTS:IsDeckPlayable(deck) then n = n + 1 end
     end
     return n
 end
@@ -949,6 +949,8 @@ function E:NextPhase()
             self:CommitAttackers()
             self:SetPhase("COMBAT_BLOCK")
             if self.isSolo then
+                -- The AI's Traps first: they can leave no attack to block (Traps.lua)
+                if not self:TriggerAttackTraps(true) then return end
                 self:AIAssignBlocks()
                 if next(self.blockingState.blocks) == nil then
                     -- Nothing blocked, so there are no blocks to review: resolve right away
@@ -1343,6 +1345,7 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
     self.blockingState = nil
     self.pendingDiscard = nil
     self.choiceQueue = nil
+    self.trapWait, self.trapSnap = nil, nil
     self.endAfterCombat = nil
     self.mulliganOpen = true
     self.stolenCreatures = {}
@@ -1371,6 +1374,7 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
     self.localState.hand = {}
     self.localState.field = {}
     self.localState.graveyard = {}
+    self.localState.traps = {}   -- (Traps.lua)
     self.localState.deck = {}
     self.localState.damageShield = 0
     self.localState.dots = {}
@@ -1420,6 +1424,7 @@ function E:StartMatch(opponentName, isHost, isSolo, encounter)
     self.remoteState.mana = { W = 0, U = 0, B = 0, R = 0, G = 0, C = 0 }
     self.remoteState.field = {}
     self.remoteState.graveyard = {}
+    self.remoteState.traps = {}
     self.remoteState.damageShield = 0
     self.remoteState.dots = {}
     self.remoteState.hots = {}
@@ -1582,8 +1587,12 @@ function E:ShowNextChoice()
             self:RefreshUI()
         end
         self:ShowNextChoice()
-        -- The last choice made: a turn waiting to end after combat can end now
-        if not self:HasPendingChoice() then self:TryEndAfterCombat() end
+        -- The last choice made: a denizen just played can meet the opponent's Traps, and a
+        -- turn waiting to end after combat can end now
+        if not self:HasPendingChoice() then
+            self:ContinueTrapWait()
+            self:TryEndAfterCombat()
+        end
     end
     if asked then
         TTS.Choice:Show({ title = spec.title, options = spec.options, required = true, onChoose = Done })
@@ -1675,6 +1684,7 @@ function E:DiscardForDraw(handIndex)
         if not self.inMatch then break end
         self:DrawCard()
     end
+    self:ContinueTrapWait()
     self:RefreshUI()
 end
 
